@@ -3397,3 +3397,36 @@ html.uc-noselect input, html.uc-noselect textarea, html.uc-noselect #uc .uc-dlg 
 @media (max-width: 640px) { #uc .st-docker { flex-direction: column; align-items: stretch; } }
 #uc .st-docker .st-usedocker { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 #uc .st-docker .st-usedocker:disabled { opacity: .8; }
+
+/* ---------- Flat view (Ctrl+B): its own frame colour and a tinted list, so it's never mistaken for a folder ---------- */
+#uc { --flat: #a3367c; --flat-ink: #ffffff; --flat-bg: color-mix(in srgb, var(--flat) 5%, var(--surface)); }
+#uc.uc-dark { --flat: #e07ab8; --flat-ink: #1f0a17; --flat-bg: color-mix(in srgb, var(--flat) 8%, var(--surface)); }
+#uc .uc-pane.flat { --frame: var(--flat); --frame-ink: var(--flat-ink); --pane-active-bg: var(--flat-bg); }
+#uc .uc-pane.flat .uc-box { border-color: color-mix(in srgb, var(--flat) 55%, var(--line)); background-color: var(--flat-bg); }
+#uc .uc-pane.flat.active .uc-box { border-color: var(--flat); }
+#uc .uc-pane.flat .uc-endfind { color: var(--flat); border-color: var(--flat); }
+#uc .uc-pane.flat.active .uc-endfind { color: var(--flat); background: var(--flat-ink); border-color: var(--flat-ink); }
+#uc .uc-path.flat .tr-flat { color: var(--ink); }
+#uc .uc-path.flat .tr-flat b { display: inline-block; margin-right: 7px; padding: 2px 7px; border-radius: 3px; background: var(--flat); color: var(--flat-ink); font: 700 calc(10px * var(--fs, 1))/1.2 var(--sans); letter-spacing: .06em; text-transform: uppercase; vertical-align: 1px; }
+#uc .uc-pane.hide-loc .col-loc { display: none; }
+#uc .uc-row .col-loc { min-width: 0; padding: 0 8px 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); font-size: .94em; }
+#uc .uc-cols .col-loc { padding-left: 4px; cursor: pointer; }
+#uc .fl-empty { max-height: 40vh; overflow: auto; margin: 8px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-2); font-size: calc(12px * var(--fs, 1)); line-height: 1.6; }
+#uc .br-tr .br-loc { margin-top: 1px; font: calc(10.5px * var(--fs, 1))/1.3 var(--sans); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#uc .uc-path.flat { background: var(--flat-bg); }
+#uc .uc-path.flat.active { border-color: var(--flat); }
+/* Flat view's way out: More > Un-flatten and the right-click menu item, in the Flat view colour */
+#uc .uc-fk.un-flat, #uc .uc-fk.un-flat:hover { background: var(--flat) !important; color: var(--flat-ink) !important; border-color: var(--flat) !important; }
+#uc .uc-fk.un-flat .ic { color: var(--flat-ink) !important; }
+#uc .uc-ctx button.un-flat { background: var(--flat) !important; color: var(--flat-ink) !important; font-weight: 600 !important; margin: 4px 6px !important; width: calc(100% - 12px) !important; border-radius: 5px !important; }
+#uc .uc-ctx button.un-flat small, #uc .uc-ctx button.un-flat .sc, #uc .uc-ctx button.un-flat .ic { color: var(--flat-ink) !important; opacity: .92; }
+#uc .uc-ctx button.un-flat:hover:not(:disabled), #uc .uc-ctx button.un-flat:focus-visible { background: color-mix(in srgb, var(--flat) 85%, #000) !important; }
+
+/* iPad and other touch screens: the bottom buttons in a narrower cut of the system font, same weight - more fits across.
+ * font-stretch picks the condensed width of the system font where the browser offers it; the tighter spacing narrows it everywhere.
+ * Tune with: #uc { --fk-stretch: 85%; --fk-track: -.02em; } */
+#uc { --fk-stretch: 85%; --fk-track: -.02em; }
+@media (pointer: coarse) {
+  #uc .uc-fk { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-stretch: var(--fk-stretch); letter-spacing: var(--fk-track); }
+  #uc .uc-fk .k { letter-spacing: 0; }
+}

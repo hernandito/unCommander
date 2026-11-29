@@ -1,3 +1,9 @@
+###2026.11.29
+- Flat view (Ctrl+B, More > Flat view, or right-click a folder): every file in the folder and the folders inside it, in one list, with a Location column. The pane changes colour while it's on
+- Batch rename in Flat view renames each file in its own folder; [folder] is each file's folder, and numbers can start again in each folder
+- Moving files out of Flat view into one folder: same names are pointed out first, and folders left empty can be removed with one click (Undo brings them back)
+- iPad: a narrower font on the bottom buttons, so more fits across
+
 ###2026.11.18
 - unCommander's folder follows Docker's "Default appdata storage location" (Settings > Docker) on new installs. Existing installs keep their folder; when the two differ, Settings > Safety & trash shows a "Use Docker's location" button that moves it there
 

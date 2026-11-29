@@ -61,6 +61,10 @@ Already using unCommander? This release is packed. Since the first version you'l
 
 ---
 
+## 🆕 New in 2026.11.29
+
+- **Flat view (Ctrl+B):** every file in a folder and all the folders inside it, in one list, with a **Location** column showing where each one is. Batch rename them (each stays in its own folder), or move them all into one folder - and remove the folders left empty with one click. The pane changes colour so you always know you're in it.
+
 ## 🆕 New in 2026.11.14
 
 - **Profiles:** save what both panes show - folders, sort, hidden files, columns, list or Gallery, open tree folders, ticks, filter, even the music library view and the player - under a name, and bring it back with one click from the box next to the **New tab** button. A dot shows when you've changed something since. New tab, New window and the tab row's **+** (right-click) can start with a profile. Settings → **Profiles** renames, reorders and removes them. Kept on the server, so every browser has them.
@@ -80,6 +84,7 @@ Already using unCommander? This release is packed. Since the first version you'l
 
 - 📖 **[User Guide](docs/USER-GUIDE.md)** - every feature, step by step
 - [New in 2026.11](#-new-in-202611---the-biggest-update-yet)
+- [New in 2026.11.29](#-new-in-20261129)
 - [New in 2026.11.14](#-new-in-20261114)
 - [Why unCommander](#-why-uncommander)
 - [Three ways to use it](#-three-ways-to-use-it)

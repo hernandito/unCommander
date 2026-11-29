@@ -102,6 +102,7 @@ $ucSet = uc_settings();
       <option value="size">Size</option>
       <option value="mtime">Modified</option>
       <option value="perm">Perms</option>
+      <option value="loc" hidden>Location</option>
     </select>
     <button class="uc-btn uc-sortdir" title="Reverse">↑</button>
     <label class="uc-hidden"><input type="checkbox" class="uc-showhidden"> Show hidden</label>
@@ -129,6 +130,7 @@ $ucSet = uc_settings();
         <button class="uc-fk" data-more="Compress" data-act="compress" title="Pack the ticked items (or the one under the cursor) into a .zip or .tar.gz"><span class="ic">⇩</span>Compress</button>
         <button class="uc-fk" data-more="Extract" data-act="extract" title="Unpack the archive under the cursor (.zip, .rar, .7z, .tar.gz …)"><span class="ic">⇧</span>Extract</button>
         <button class="uc-fk" data-more="Folder sizes" data-act="sizes" title="Add up the size of the ticked folders, or the folder under the cursor"><span class="ic">Σ</span>Folder sizes</button>
+        <button class="uc-fk" data-more="Flat view" data-act="flat" title="Every file in this folder and the folders inside it, in one list (Ctrl+B) - press again to go back"><span class="ic"><svg viewBox="0 0 16 16" aria-hidden="true" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M1.8 3.2h4l1.3 1.3h7.1v8.3H1.8z"/><path d="M4.4 7.5h7.2M4.4 10h7.2"/></svg></span>Flat view</button>
         <button class="uc-fk" data-more="Compare" data-act="compare" title="Compare the two panes' folders and tick what's missing or newer on the active side"><span class="ic">⇆</span>Compare</button>
         <button class="uc-fk" data-more="Undo" data-act="undo" title="Undo the latest step (Ctrl+Z) - History has all of them"><span class="ic">↶</span>Undo</button>
         <button class="uc-fk" data-more="History" data-act="history" title="Every change, newest first - undo any step, or just part of one"><span class="ic">☰</span>History</button>

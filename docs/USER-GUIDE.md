@@ -35,6 +35,7 @@ Everything unCommander (uC) can do, and how to do it. New here? The [README](../
 - [Folder sizes](#folder-sizes)
 - [Owner and permissions, Fix access](#owner-and-permissions-fix-access)
 - [Find](#find)
+- [Flat view: every file in one list](#flat-view-every-file-in-one-list)
 
 **Looking at things**
 - [View and Edit](#view-and-edit)
@@ -297,6 +298,18 @@ Both run as jobs with a real progress bar.
 - start from the current folder or anywhere;
 - results list in the window; **Go to file**, **View** (opens at the matching line, highlighted), **Edit**, or **List in pane** to work with them like a normal folder.
 
+## Flat view: every file in one list
+
+**Ctrl+B** (or More → **Flat view**, or right-click a folder → **Flat view of this folder**) lists every file in the folder and in all the folders inside it, as one list. To go back to the normal list: **Ctrl+B** again, **Backspace**, More → **Un-flatten**, or **Un-flatten** at the top of the right-click menu.
+
+- The pane gets its own colour and a tinted background, and the path bar says **FLAT VIEW**, so you always know you're in it.
+- A **Location** column shows which folder each file is in. Click **Name** or **Location** to sort; sizes and dates sort straight away.
+- Files only: folders aren't listed. Hidden files follow **Show hidden**. Folder links aren't followed, and the trash is skipped. Up to 50,000 files.
+- Everything works as usual: tick, filter, view, copy, move, delete. **Enter** opens a file; right-click → **Go to its folder** takes you there.
+- **Batch rename** renames each file in its own folder. **[folder]** is each file's own folder, and in Number mode **Start again in each folder** numbers every folder from the start.
+- **Move to the other pane** puts every file in one folder. If the same name is in more than one folder, the dialog says so: Skip keeps the first, Replace keeps the last. When the move leaves folders with nothing in them, uC offers to remove them (Undo brings them back).
+- Change the colour with your own CSS: `#uc { --flat: #a3367c; }`.
+
 ---
 
 # Looking at things
@@ -501,6 +514,7 @@ Settings that suit one device - button bar, F-keys, typing, right mouse button, 
 | Ctrl+A | Tick all |
 | Ctrl+C / X / V | Copy, Cut, Paste |
 | Ctrl+Z | Undo |
+| Ctrl+B | Flat view on / off |
 | Menu key, Shift+F10 | The right-click menu |
 | Alt+Z | Word wrap in View / Edit |
 | Esc | Clear the filter, close a window |

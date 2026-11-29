@@ -898,8 +898,14 @@ try {
       $pairs = [];
       foreach (arg_list('pairs') as $pr) {
         if (!is_array($pr) || count($pr) !== 2) throw new UcError('Bad rename list');
-        [$f, $t] = [uc_name((string)$pr[0]), uc_name((string)$pr[1])];
-        if ($f !== $t) $pairs[] = [$f, $t];
+        /* Flat view sends "sub/folder/name": each file is renamed in its own folder, never moved */
+        $sub = (string)$pr[0]; $k = strrpos($sub, '/'); $sub = $k === false ? '' : substr($sub, 0, $k);
+        if ($sub !== '') foreach (explode('/', $sub) as $seg) uc_name($seg);
+        $pre = $sub === '' ? '' : "$sub/";
+        $f = uc_name(substr((string)$pr[0], strlen($pre)));
+        if (!str_starts_with((string)$pr[1], $pre)) throw new UcError('A file can only be renamed in its own folder');
+        $t = uc_name(substr((string)$pr[1], strlen($pre)));
+        if ($f !== $t) $pairs[] = [$pre . $f, $pre . $t];
       }
       if (!$pairs) throw new UcError('Nothing to rename');
       if (count($pairs) > 20000) throw new UcError('Too many at once (20,000 max)');
@@ -911,26 +917,28 @@ try {
       foreach ($pairs as [$f, $t]) {
         if (!$there($f)) $probs[] = "$f is gone";
         elseif ($there($t) && !isset($fromSet[$t]) && strcasecmp($f, $t) !== 0) $probs[] = "$t already exists";
-        elseif (strlen($t) > 255) $probs[] = "$t is too long";
+        elseif (strlen(basename($t)) > 255) $probs[] = "$t is too long";
       }
       if ($probs) throw new UcError('Nothing was renamed: ' . implode('; ', array_slice($probs, 0, 5)) . (count($probs) > 5 ? ' (and ' . (count($probs) - 5) . ' more)' : ''));
       $tag = '.uc-rename-' . bin2hex(random_bytes(4)) . '-';
+      $tmp = fn($f, $i) => dirname("$dir/$f") . "/$tag$i";      // the temporary name sits in the file's own folder
       $step1 = []; $step2 = []; $fail = null;
       foreach ($pairs as $i => [$f, $t]) {                 // 1: everything to a temporary name
-        if (!@rename("$dir/$f", "$dir/$tag$i")) { $fail = $f; break; }
+        if (!@rename("$dir/$f", $tmp($f, $i))) { $fail = $f; break; }
         $step1[] = $i;
       }
       if ($fail === null) foreach ($pairs as $i => [$f, $t]) {   // 2: temporary name to the new name
-        if ($there($t) || !@rename("$dir/$tag$i", "$dir/$t")) { $fail = $f; break; }
+        if ($there($t) || !@rename($tmp($f, $i), "$dir/$t")) { $fail = $f; break; }
         $step2[] = $i;
       }
       if ($fail !== null) {                                 // put it all back
-        foreach (array_reverse($step2) as $i) @rename("$dir/{$pairs[$i][1]}", "$dir/$tag$i");
+        foreach (array_reverse($step2) as $i) @rename("$dir/{$pairs[$i][1]}", $tmp($pairs[$i][0], $i));
         $stuck = [];
-        foreach (array_reverse($step1) as $i) if (!@rename("$dir/$tag$i", "$dir/{$pairs[$i][0]}")) $stuck[] = "$tag$i";
+        foreach (array_reverse($step1) as $i) if (!@rename($tmp($pairs[$i][0], $i), "$dir/{$pairs[$i][0]}")) $stuck[] = substr($tmp($pairs[$i][0], $i), strlen($dir) + 1);
         throw new UcError("Couldn't rename $fail, so nothing was renamed" . ($stuck ? '. Some items still have a temporary name starting with .uc-rename: ' . implode(', ', $stuck) : ''));
       }
-      $hid = uc_hist_add('Batch rename: ' . count($pairs) . ' item' . (count($pairs) === 1 ? '' : 's') . ' in ' . basename($dir),
+      $nDirs = count(array_unique(array_map(fn($pr) => dirname($pr[0]), $pairs)));
+      $hid = uc_hist_add('Batch rename: ' . count($pairs) . ' item' . (count($pairs) === 1 ? '' : 's') . ' in ' . basename($dir) . ($nDirs > 1 ? " and the folders inside it ($nDirs folders)" : ''),
         array_map(fn($pr) => ['t' => 'ren', 'a' => "$dir/{$pr[0]}", 'b' => "$dir/{$pr[1]}"], $pairs));
       uc_json(['ok' => true, 'count' => count($pairs), 'pairs' => $pairs, 'hist' => $hid]);
     }
@@ -1171,6 +1179,72 @@ try {
       foreach (array_slice($cands, 0, $limit) as $h) $items[] = [$h, is_dir($h) ? 'd' : 'f'];
       usort($items, $sortKey);
       uc_json(['start' => $start, 'items' => $items, 'truncated' => $more, 'scanned' => $scanned]);
+    }
+
+    /* Flat view (Ctrl+B): every file in a folder and all the folders inside it, as one list.
+     * Files only; folder links are not followed (no loops); the trash folders are skipped.
+     * Sizes, dates and owners come along, so sorting a big list needs no second trip.
+     * "empty": the folders with no files anywhere inside them (hidden ones count as files),
+     * for the offer to remove them after a move. */
+    case 'flat': {
+      $start = uc_path(arg('path'));
+      if (!is_dir($start)) throw new UcError("Not a folder: $start");
+      $hidden = arg('hidden', '0') === '1';
+      $cap = 50000;
+      $argv = ['timeout', '120', 'find', '-H', $start, '-mindepth', '1', '(', '-name', UC_TRASH, ')', '-prune', '-o',
+               '-printf', "%y\t%Y\t%s\t%T@\t%m\t%U\t%G\t%n\t%l\t%P\\0"];
+      if ($start === '/') throw new UcError('Flat view of the whole system would never end - open a folder first');
+      $fh = popen(implode(' ', array_map('escapeshellarg', $argv)) . ' 2>/dev/null', 'r');
+      $rows = []; $dirs = []; $full = []; $buf = ''; $more = false; $seen = 0;
+      $mark = function (string $rel) use (&$full) {
+        for ($d = dirname($rel); $d !== '.' && $d !== '' && !isset($full[$d]); $d = dirname($d)) $full[$d] = 1;
+      };
+      while (!feof($fh)) {
+        $buf .= fread($fh, 65536);
+        while (($z = strpos($buf, "\0")) !== false) {
+          $rec = substr($buf, 0, $z); $buf = substr($buf, $z + 1);
+          $f = explode("\t", $rec, 10);
+          if (count($f) < 10 || $f[9] === '') continue;
+          [$y, $Y, $s, $m, $mo, $u, $g, $n, $l, $rel] = $f;
+          if ($y === 'd') { $dirs[] = $rel; continue; }
+          $mark($rel);
+          if ($y === 'l' && $Y === 'd') continue;                   // a link to a folder: not a file
+          if (!$hidden && preg_match('#(^|/)\.#', $rel)) continue;
+          if (++$seen > $cap) { $more = true; continue; }
+          $rows[] = [$rel, $y === 'l' ? 'l' : 'f', (int)$s, (int)$m, sprintf('%03o', octdec($mo) & 0777), uc_owner((int)$u), uc_group((int)$g), (int)$n, $y === 'l' ? $l : null];
+        }
+      }
+      pclose($fh);
+      usort($rows, fn($a, $b) => strnatcasecmp($a[0], $b[0]));
+      $empty = [];
+      foreach ($dirs as $d) if (!isset($full[$d])) $empty[] = $d;
+      uc_json(['start' => $start, 'items' => $rows, 'truncated' => $more, 'total' => $seen, 'empty' => $empty]);
+    }
+
+    /* After a move out of Flat view: remove the folders that are empty now.
+     * Deepest first, and a folder is only removed while it really is empty (rmdir refuses otherwise). */
+    case 'rm_empty': {
+      uc_practice_block('deleting');
+      $start = uc_path(arg('path'));
+      if (!is_dir($start)) throw new UcError('That folder is gone');
+      $list = [];
+      foreach (arg_list('dirs') as $rel) {
+        $rel = trim((string)$rel, '/');
+        if ($rel === '' || preg_match('#(^|/)\.\.?(/|$)#', $rel) || str_contains($rel, "\0")) continue;
+        $list[] = $rel;
+      }
+      usort($list, fn($a, $b) => substr_count($b, '/') <=> substr_count($a, '/'));
+      $gone = []; $kept = []; $hparts = [];
+      foreach ($list as $rel) {
+        $p = "$start/$rel";
+        if (is_link($p) || !is_dir($p)) continue;
+        $sst = @stat($p);
+        if (@rmdir($p)) { $gone[] = $rel; $hparts[] = ['t' => 'rmdirs', 'p' => $p, 'dirs' => [[$p, $sst['mode'] & 07777, $sst['uid'], $sst['gid'], $sst['mtime']]]]; }
+        else $kept[] = $rel;
+      }
+      /* undo goes through the parts last-first, so the outer folders come back before the ones inside them */
+      $hid = $gone ? uc_hist_add('Removed ' . count($gone) . ' empty folder' . (count($gone) === 1 ? '' : 's') . ' in ' . basename($start), $hparts) : null;
+      uc_json(['ok' => true, 'gone' => $gone, 'kept' => $kept, 'hist' => $hid]);
     }
 
     /* Viewer. Small files come back whole; big ones as a window of lines

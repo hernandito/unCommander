@@ -1,13 +1,19 @@
 <?xml version='1.0' standalone='yes'?>
 <!DOCTYPE PLUGIN [
 <!ENTITY name    "uncommander">
-<!ENTITY version "2026.11.18">
+<!ENTITY version "2026.11.29">
 <!ENTITY plugdir "/usr/local/emhttp/plugins/uncommander">
 <!ENTITY cfgdir  "/boot/config/plugins/uncommander">
 ]>
 <PLUGIN name="&name;" author="hernandito" version="&version;" pluginURL="https://raw.githubusercontent.com/hernandito/unCommander/main/uncommander.plg" min="6.12.0" icon="uncommander.png" launch="UnCommander" support="https://forums.unraid.net/topic/200949-plugin-uncommander-%E2%AD%90-a-powerful-two-pane-file-manager/">
 
 <CHANGES>
+###2026.11.29
+- Flat view (Ctrl+B, More &gt; Flat view, or right-click a folder): every file in the folder and the folders inside it, in one list, with a Location column. The pane changes colour while it's on
+- Batch rename in Flat view renames each file in its own folder; [folder] is each file's folder, and numbers can start again in each folder
+- Moving files out of Flat view into one folder: same names are pointed out first, and folders left empty can be removed with one click (Undo brings them back)
+- iPad: a narrower font on the bottom buttons, so more fits across
+
 ###2026.11.18
 - unCommander's folder follows Docker's "Default appdata storage location" (Settings &gt; Docker) on new installs. Existing installs keep their folder; when the two differ, Settings &gt; Safety &amp; trash shows a "Use Docker's location" button that moves it there
 
@@ -3550,6 +3556,39 @@ html.uc-noselect input, html.uc-noselect textarea, html.uc-noselect #uc .uc-dlg 
 @media (max-width: 640px) { #uc .st-docker { flex-direction: column; align-items: stretch; } }
 #uc .st-docker .st-usedocker { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 #uc .st-docker .st-usedocker:disabled { opacity: .8; }
+
+/* ---------- Flat view (Ctrl+B): its own frame colour and a tinted list, so it's never mistaken for a folder ---------- */
+#uc { --flat: #a3367c; --flat-ink: #ffffff; --flat-bg: color-mix(in srgb, var(--flat) 5%, var(--surface)); }
+#uc.uc-dark { --flat: #e07ab8; --flat-ink: #1f0a17; --flat-bg: color-mix(in srgb, var(--flat) 8%, var(--surface)); }
+#uc .uc-pane.flat { --frame: var(--flat); --frame-ink: var(--flat-ink); --pane-active-bg: var(--flat-bg); }
+#uc .uc-pane.flat .uc-box { border-color: color-mix(in srgb, var(--flat) 55%, var(--line)); background-color: var(--flat-bg); }
+#uc .uc-pane.flat.active .uc-box { border-color: var(--flat); }
+#uc .uc-pane.flat .uc-endfind { color: var(--flat); border-color: var(--flat); }
+#uc .uc-pane.flat.active .uc-endfind { color: var(--flat); background: var(--flat-ink); border-color: var(--flat-ink); }
+#uc .uc-path.flat .tr-flat { color: var(--ink); }
+#uc .uc-path.flat .tr-flat b { display: inline-block; margin-right: 7px; padding: 2px 7px; border-radius: 3px; background: var(--flat); color: var(--flat-ink); font: 700 calc(10px * var(--fs, 1))/1.2 var(--sans); letter-spacing: .06em; text-transform: uppercase; vertical-align: 1px; }
+#uc .uc-pane.hide-loc .col-loc { display: none; }
+#uc .uc-row .col-loc { min-width: 0; padding: 0 8px 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); font-size: .94em; }
+#uc .uc-cols .col-loc { padding-left: 4px; cursor: pointer; }
+#uc .fl-empty { max-height: 40vh; overflow: auto; margin: 8px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-2); font-size: calc(12px * var(--fs, 1)); line-height: 1.6; }
+#uc .br-tr .br-loc { margin-top: 1px; font: calc(10.5px * var(--fs, 1))/1.3 var(--sans); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#uc .uc-path.flat { background: var(--flat-bg); }
+#uc .uc-path.flat.active { border-color: var(--flat); }
+/* Flat view's way out: More > Un-flatten and the right-click menu item, in the Flat view colour */
+#uc .uc-fk.un-flat, #uc .uc-fk.un-flat:hover { background: var(--flat) !important; color: var(--flat-ink) !important; border-color: var(--flat) !important; }
+#uc .uc-fk.un-flat .ic { color: var(--flat-ink) !important; }
+#uc .uc-ctx button.un-flat { background: var(--flat) !important; color: var(--flat-ink) !important; font-weight: 600 !important; margin: 4px 6px !important; width: calc(100% - 12px) !important; border-radius: 5px !important; }
+#uc .uc-ctx button.un-flat small, #uc .uc-ctx button.un-flat .sc, #uc .uc-ctx button.un-flat .ic { color: var(--flat-ink) !important; opacity: .92; }
+#uc .uc-ctx button.un-flat:hover:not(:disabled), #uc .uc-ctx button.un-flat:focus-visible { background: color-mix(in srgb, var(--flat) 85%, #000) !important; }
+
+/* iPad and other touch screens: the bottom buttons in a narrower cut of the system font, same weight - more fits across.
+ * font-stretch picks the condensed width of the system font where the browser offers it; the tighter spacing narrows it everywhere.
+ * Tune with: #uc { --fk-stretch: 85%; --fk-track: -.02em; } */
+#uc { --fk-stretch: 85%; --fk-track: -.02em; }
+@media (pointer: coarse) {
+  #uc .uc-fk { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-stretch: var(--fk-stretch); letter-spacing: var(--fk-track); }
+  #uc .uc-fk .k { letter-spacing: 0; }
+}
 ]]></INLINE>
 </FILE>
 <FILE Name="/usr/local/emhttp/plugins/uncommander/images/apple-touch-icon.png.b64" Mode="0644">
@@ -5697,8 +5736,14 @@ try {
       $pairs = [];
       foreach (arg_list('pairs') as $pr) {
         if (!is_array($pr) || count($pr) !== 2) throw new UcError('Bad rename list');
-        [$f, $t] = [uc_name((string)$pr[0]), uc_name((string)$pr[1])];
-        if ($f !== $t) $pairs[] = [$f, $t];
+        /* Flat view sends "sub/folder/name": each file is renamed in its own folder, never moved */
+        $sub = (string)$pr[0]; $k = strrpos($sub, '/'); $sub = $k === false ? '' : substr($sub, 0, $k);
+        if ($sub !== '') foreach (explode('/', $sub) as $seg) uc_name($seg);
+        $pre = $sub === '' ? '' : "$sub/";
+        $f = uc_name(substr((string)$pr[0], strlen($pre)));
+        if (!str_starts_with((string)$pr[1], $pre)) throw new UcError('A file can only be renamed in its own folder');
+        $t = uc_name(substr((string)$pr[1], strlen($pre)));
+        if ($f !== $t) $pairs[] = [$pre . $f, $pre . $t];
       }
       if (!$pairs) throw new UcError('Nothing to rename');
       if (count($pairs) > 20000) throw new UcError('Too many at once (20,000 max)');
@@ -5710,26 +5755,28 @@ try {
       foreach ($pairs as [$f, $t]) {
         if (!$there($f)) $probs[] = "$f is gone";
         elseif ($there($t) && !isset($fromSet[$t]) && strcasecmp($f, $t) !== 0) $probs[] = "$t already exists";
-        elseif (strlen($t) > 255) $probs[] = "$t is too long";
+        elseif (strlen(basename($t)) > 255) $probs[] = "$t is too long";
       }
       if ($probs) throw new UcError('Nothing was renamed: ' . implode('; ', array_slice($probs, 0, 5)) . (count($probs) > 5 ? ' (and ' . (count($probs) - 5) . ' more)' : ''));
       $tag = '.uc-rename-' . bin2hex(random_bytes(4)) . '-';
+      $tmp = fn($f, $i) => dirname("$dir/$f") . "/$tag$i";      // the temporary name sits in the file's own folder
       $step1 = []; $step2 = []; $fail = null;
       foreach ($pairs as $i => [$f, $t]) {                 // 1: everything to a temporary name
-        if (!@rename("$dir/$f", "$dir/$tag$i")) { $fail = $f; break; }
+        if (!@rename("$dir/$f", $tmp($f, $i))) { $fail = $f; break; }
         $step1[] = $i;
       }
       if ($fail === null) foreach ($pairs as $i => [$f, $t]) {   // 2: temporary name to the new name
-        if ($there($t) || !@rename("$dir/$tag$i", "$dir/$t")) { $fail = $f; break; }
+        if ($there($t) || !@rename($tmp($f, $i), "$dir/$t")) { $fail = $f; break; }
         $step2[] = $i;
       }
       if ($fail !== null) {                                 // put it all back
-        foreach (array_reverse($step2) as $i) @rename("$dir/{$pairs[$i][1]}", "$dir/$tag$i");
+        foreach (array_reverse($step2) as $i) @rename("$dir/{$pairs[$i][1]}", $tmp($pairs[$i][0], $i));
         $stuck = [];
-        foreach (array_reverse($step1) as $i) if (!@rename("$dir/$tag$i", "$dir/{$pairs[$i][0]}")) $stuck[] = "$tag$i";
+        foreach (array_reverse($step1) as $i) if (!@rename($tmp($pairs[$i][0], $i), "$dir/{$pairs[$i][0]}")) $stuck[] = substr($tmp($pairs[$i][0], $i), strlen($dir) + 1);
         throw new UcError("Couldn't rename $fail, so nothing was renamed" . ($stuck ? '. Some items still have a temporary name starting with .uc-rename: ' . implode(', ', $stuck) : ''));
       }
-      $hid = uc_hist_add('Batch rename: ' . count($pairs) . ' item' . (count($pairs) === 1 ? '' : 's') . ' in ' . basename($dir),
+      $nDirs = count(array_unique(array_map(fn($pr) => dirname($pr[0]), $pairs)));
+      $hid = uc_hist_add('Batch rename: ' . count($pairs) . ' item' . (count($pairs) === 1 ? '' : 's') . ' in ' . basename($dir) . ($nDirs > 1 ? " and the folders inside it ($nDirs folders)" : ''),
         array_map(fn($pr) => ['t' => 'ren', 'a' => "$dir/{$pr[0]}", 'b' => "$dir/{$pr[1]}"], $pairs));
       uc_json(['ok' => true, 'count' => count($pairs), 'pairs' => $pairs, 'hist' => $hid]);
     }
@@ -5970,6 +6017,72 @@ try {
       foreach (array_slice($cands, 0, $limit) as $h) $items[] = [$h, is_dir($h) ? 'd' : 'f'];
       usort($items, $sortKey);
       uc_json(['start' => $start, 'items' => $items, 'truncated' => $more, 'scanned' => $scanned]);
+    }
+
+    /* Flat view (Ctrl+B): every file in a folder and all the folders inside it, as one list.
+     * Files only; folder links are not followed (no loops); the trash folders are skipped.
+     * Sizes, dates and owners come along, so sorting a big list needs no second trip.
+     * "empty": the folders with no files anywhere inside them (hidden ones count as files),
+     * for the offer to remove them after a move. */
+    case 'flat': {
+      $start = uc_path(arg('path'));
+      if (!is_dir($start)) throw new UcError("Not a folder: $start");
+      $hidden = arg('hidden', '0') === '1';
+      $cap = 50000;
+      $argv = ['timeout', '120', 'find', '-H', $start, '-mindepth', '1', '(', '-name', UC_TRASH, ')', '-prune', '-o',
+               '-printf', "%y\t%Y\t%s\t%T@\t%m\t%U\t%G\t%n\t%l\t%P\\0"];
+      if ($start === '/') throw new UcError('Flat view of the whole system would never end - open a folder first');
+      $fh = popen(implode(' ', array_map('escapeshellarg', $argv)) . ' 2>/dev/null', 'r');
+      $rows = []; $dirs = []; $full = []; $buf = ''; $more = false; $seen = 0;
+      $mark = function (string $rel) use (&$full) {
+        for ($d = dirname($rel); $d !== '.' && $d !== '' && !isset($full[$d]); $d = dirname($d)) $full[$d] = 1;
+      };
+      while (!feof($fh)) {
+        $buf .= fread($fh, 65536);
+        while (($z = strpos($buf, "\0")) !== false) {
+          $rec = substr($buf, 0, $z); $buf = substr($buf, $z + 1);
+          $f = explode("\t", $rec, 10);
+          if (count($f) < 10 || $f[9] === '') continue;
+          [$y, $Y, $s, $m, $mo, $u, $g, $n, $l, $rel] = $f;
+          if ($y === 'd') { $dirs[] = $rel; continue; }
+          $mark($rel);
+          if ($y === 'l' && $Y === 'd') continue;                   // a link to a folder: not a file
+          if (!$hidden && preg_match('#(^|/)\.#', $rel)) continue;
+          if (++$seen > $cap) { $more = true; continue; }
+          $rows[] = [$rel, $y === 'l' ? 'l' : 'f', (int)$s, (int)$m, sprintf('%03o', octdec($mo) & 0777), uc_owner((int)$u), uc_group((int)$g), (int)$n, $y === 'l' ? $l : null];
+        }
+      }
+      pclose($fh);
+      usort($rows, fn($a, $b) => strnatcasecmp($a[0], $b[0]));
+      $empty = [];
+      foreach ($dirs as $d) if (!isset($full[$d])) $empty[] = $d;
+      uc_json(['start' => $start, 'items' => $rows, 'truncated' => $more, 'total' => $seen, 'empty' => $empty]);
+    }
+
+    /* After a move out of Flat view: remove the folders that are empty now.
+     * Deepest first, and a folder is only removed while it really is empty (rmdir refuses otherwise). */
+    case 'rm_empty': {
+      uc_practice_block('deleting');
+      $start = uc_path(arg('path'));
+      if (!is_dir($start)) throw new UcError('That folder is gone');
+      $list = [];
+      foreach (arg_list('dirs') as $rel) {
+        $rel = trim((string)$rel, '/');
+        if ($rel === '' || preg_match('#(^|/)\.\.?(/|$)#', $rel) || str_contains($rel, "\0")) continue;
+        $list[] = $rel;
+      }
+      usort($list, fn($a, $b) => substr_count($b, '/') <=> substr_count($a, '/'));
+      $gone = []; $kept = []; $hparts = [];
+      foreach ($list as $rel) {
+        $p = "$start/$rel";
+        if (is_link($p) || !is_dir($p)) continue;
+        $sst = @stat($p);
+        if (@rmdir($p)) { $gone[] = $rel; $hparts[] = ['t' => 'rmdirs', 'p' => $p, 'dirs' => [[$p, $sst['mode'] & 07777, $sst['uid'], $sst['gid'], $sst['mtime']]]]; }
+        else $kept[] = $rel;
+      }
+      /* undo goes through the parts last-first, so the outer folders come back before the ones inside them */
+      $hid = $gone ? uc_hist_add('Removed ' . count($gone) . ' empty folder' . (count($gone) === 1 ? '' : 's') . ' in ' . basename($start), $hparts) : null;
+      uc_json(['ok' => true, 'gone' => $gone, 'kept' => $kept, 'hist' => $hid]);
     }
 
     /* Viewer. Small files come back whole; big ones as a window of lines
@@ -8554,6 +8667,7 @@ $ucSet = uc_settings();
       <option value="size">Size</option>
       <option value="mtime">Modified</option>
       <option value="perm">Perms</option>
+      <option value="loc" hidden>Location</option>
     </select>
     <button class="uc-btn uc-sortdir" title="Reverse">↑</button>
     <label class="uc-hidden"><input type="checkbox" class="uc-showhidden"> Show hidden</label>
@@ -8581,6 +8695,7 @@ $ucSet = uc_settings();
         <button class="uc-fk" data-more="Compress" data-act="compress" title="Pack the ticked items (or the one under the cursor) into a .zip or .tar.gz"><span class="ic">⇩</span>Compress</button>
         <button class="uc-fk" data-more="Extract" data-act="extract" title="Unpack the archive under the cursor (.zip, .rar, .7z, .tar.gz …)"><span class="ic">⇧</span>Extract</button>
         <button class="uc-fk" data-more="Folder sizes" data-act="sizes" title="Add up the size of the ticked folders, or the folder under the cursor"><span class="ic">Σ</span>Folder sizes</button>
+        <button class="uc-fk" data-more="Flat view" data-act="flat" title="Every file in this folder and the folders inside it, in one list (Ctrl+B) - press again to go back"><span class="ic"><svg viewBox="0 0 16 16" aria-hidden="true" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M1.8 3.2h4l1.3 1.3h7.1v8.3H1.8z"/><path d="M4.4 7.5h7.2M4.4 10h7.2"/></svg></span>Flat view</button>
         <button class="uc-fk" data-more="Compare" data-act="compare" title="Compare the two panes' folders and tick what's missing or newer on the active side"><span class="ic">⇆</span>Compare</button>
         <button class="uc-fk" data-more="Undo" data-act="undo" title="Undo the latest step (Ctrl+Z) - History has all of them"><span class="ic">↶</span>Undo</button>
         <button class="uc-fk" data-more="History" data-act="history" title="Every change, newest first - undo any step, or just part of one"><span class="ic">☰</span>History</button>
@@ -12703,7 +12818,7 @@ window.UC_COVER_FONT = [
   /* ---------- F-keys: which key does what (Settings > Keyboard, this device) ---------- */
   const FK_KEYS = ['F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10'];
   const FK_ACTS = { view: 'View', edit: 'Edit', rename: 'Rename', copy: 'Copy', move: 'Move', mkdir: 'New Folder', delete: 'Delete', find: 'Find', perms: 'Perms',
-    props: 'Properties', newfile: 'New File', brename: 'Batch rename', compress: 'Compress', extract: 'Extract', sizes: 'Folder sizes', compare: 'Compare', undo: 'Undo', history: 'History' };
+    props: 'Properties', newfile: 'New File', brename: 'Batch rename', compress: 'Compress', extract: 'Extract', sizes: 'Folder sizes', compare: 'Compare', undo: 'Undo', history: 'History', flat: 'Flat view' };
   const FK_LONG = { copy: 'Copy to the other pane', move: 'Move to the other pane', mkdir: 'New folder', perms: 'Owner and permissions', newfile: 'New file' };
   const FK_PRESETS = {
     uc:  ['unCommander', 'F2 View · F3 Edit · F4 Rename', { F2: 'view', F3: 'edit', F4: 'rename', F5: 'copy', F6: 'move', F7: 'mkdir', F8: 'delete', F9: 'find', F10: 'perms' }],
@@ -12735,6 +12850,9 @@ window.UC_COVER_FONT = [
   }
   const A = () => panes[active], B = () => panes[1 - active];
   const fullPath = (p, it) => it.abs || join(p.path, it.n);
+  /* Flat view (Ctrl+B): every file under a folder in one list - built on the search-results list */
+  const isFlat = p => p.mode === 'find' && !!(p.findInfo && p.findInfo.flat);
+  const listable = p => (p.mode === 'dir' && !p.root) || isFlat(p);    // rows you can copy, move and batch-rename from
 
   /* ---------- columns each pane shows ---------- */
   const COL_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11M2.5 8h11M2.5 12.5h11"/><circle cx="5" cy="3.5" r="1.4" fill="currentColor"/><circle cx="10.5" cy="8" r="1.4" fill="currentColor"/><circle cx="7" cy="12.5" r="1.4" fill="currentColor"/></svg>';
@@ -12747,6 +12865,8 @@ window.UC_COVER_FONT = [
   function applyCols(p) {
     const c = store.get('cols' + p.i, {});
     let tmpl = '36px minmax(0,1fr)';
+    const flat = isFlat(p) && !(p.colCut && p.colCut.has('loc'));
+    p.el.classList.toggle('hide-loc', !flat); if (flat) tmpl += ' minmax(0,.8fr)';   // Flat view: which folder each file is in
     for (const [k, , w] of COLS) {
       const on = colWanted(c, k) && (k !== 'disk' || userView(p)) && !(p.colCut && p.colCut.has(k));   // colCut: squeezed out by a narrow Gallery list
       p.el.classList.toggle('hide-' + k, !on); if (on) tmpl += ` calc(${w} * var(--fs, 1))`;   // widths grow with the text size
@@ -12773,7 +12893,7 @@ window.UC_COVER_FONT = [
       <div class="uc-pane-head"><span class="uc-headl"><button class="uc-back" disabled title="Back to the folder you were in before" aria-label="Back"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button><span class="side"></span><button class="uc-fwd" disabled title="Forward" aria-label="Forward"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button><span class="act"></span></span><button class="uc-endfind" hidden title="Leave the search results and go back to the folder">✕ Close results</button><button class="uc-cancel" hidden title="Stop waiting for this folder">✕ Cancel</button><span class="count"></span><span class="hfree"></span><span class="uc-galsz" hidden title="Tile size"><button type="button" data-gs="s">S</button><button type="button" data-gs="m">M</button><button type="button" data-gs="l">L</button></span><button type="button" class="uc-galbtn" hidden aria-label="Gallery view"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="5" height="5" rx="1"/><rect x="9.5" y="1.5" width="5" height="5" rx="1"/><rect x="1.5" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/></svg></button><button type="button" class="uc-musbtn" hidden aria-label="Music library"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 12V3.2l7.5-1.6v8.6"/><circle cx="4.2" cy="12" r="1.9"/><circle cx="11.7" cy="10.2" r="1.9"/></svg></button><button type="button" class="uc-endmus" hidden title="Back to the normal two panes (both stay where they are)">✕ Close music library</button></div>
       <div class="uc-arcbar" hidden><span class="ab-t"></span><button type="button" class="uc-arcclose" title="Go back to the folder the archive is in">✕ Close archive</button></div>
       <div class="uc-cols">
-        <div data-k="sel" class="col-sel"></div><div data-k="name" class="col-name">Name</div><div data-k="size" class="col-size" style="text-align:right">Size</div><div data-k="disk" class="col-disk" title="Which disk or pool it's on">Disk</div>
+        <div data-k="sel" class="col-sel"></div><div data-k="name" class="col-name">Name</div><div data-k="loc" class="col-loc" title="Which folder it's in, under the folder you flattened">Location</div><div data-k="size" class="col-size" style="text-align:right">Size</div><div data-k="disk" class="col-disk" title="Which disk or pool it's on">Disk</div>
         <div data-k="mtime" class="col-date">Date</div><div data-k="perm" class="col-mode">Mode</div>
         <button class="uc-colbtn" title="Show or hide columns" aria-label="Show or hide columns">${COL_ICON}</button>
         <section class="uc-colpop" hidden></section>
@@ -12864,7 +12984,7 @@ window.UC_COVER_FONT = [
 
   /* ---------- path bar: breadcrumbs, typing a path, copying ---------- */
   function renderTrail(p) {
-    if (p.mode === 'find') { p.pathEl.classList.remove('uc-outside'); p.el.classList.remove('uc-outside'); p.trailEl.innerHTML = `<span class="tr-find">Find: ${esc(p.findInfo.label)}</span>`; return; }
+    if (p.mode === 'find') { p.pathEl.classList.remove('uc-outside'); p.el.classList.remove('uc-outside'); p.trailEl.innerHTML = isFlat(p) ? `<span class="tr-find tr-flat"><b>Flat view</b> ${esc(p.findInfo.start)}</span>` : `<span class="tr-find">Find: ${esc(p.findInfo.label)}</span>`; return; }
     const here = p.path;
     const full = p.trail && p.trail.startsWith(here === '/' ? '/' : here + '/') ? p.trail : here;
     const segs = full.split('/').filter(Boolean);
@@ -12981,6 +13101,7 @@ window.UC_COVER_FONT = [
         sound.play(was !== '/' && was.startsWith(r.path === '/' ? '/' : r.path + '/') ? 'back' : 'open');
       else if (!booting && was === null) sound.play('open');
       p.mode = 'dir'; p.findInfo = null;
+      if (sortKey === 'loc' && !panes.some(isFlat)) { sortKey = 'name'; try { saveSort(); } catch (e) {} }   // Location sorts only Flat view
       /* history for the pane's Back button (not when going back itself) */
       if (was !== null && r.path !== was && !p.goingBack) {
         p.hist.push(was); if (p.hist.length > 50) p.hist.shift(); store.set('hist' + p.i, p.hist);
@@ -13108,7 +13229,7 @@ window.UC_COVER_FONT = [
   }
 
   function filtered(p) {
-    const f = p.flt && p.mode === 'dir' && !p.root ? p.flt.normalize('NFC').toLowerCase() : '';   // NFC: é typed matches é spelled e + accent mark
+    const f = p.flt && listable(p) ? p.flt.normalize('NFC').toLowerCase() : '';   // NFC: é typed matches é spelled e + accent mark
     return p.all.filter(it => (showHidden || p.mode !== 'dir' || !it.n.startsWith('.')) && (!f || base(it.n).normalize('NFC').toLowerCase().includes(f)));
   }
 
@@ -13125,6 +13246,7 @@ window.UC_COVER_FONT = [
     const isDir = it => it.t === 'd' || (it.t === 'l' && st(it).d);
     const cmp = {
       name: (a, b) => collator.compare(a.n, b.n),
+      loc: (a, b) => collator.compare(a.loc || '', b.loc || '') || collator.compare(a.n, b.n),
       size: (a, b) => (dirSize(p, a) ?? st(a).s ?? -1) - (dirSize(p, b) ?? st(b).s ?? -1) || collator.compare(a.n, b.n),
       mtime: (a, b) => (st(a).m ?? 0) - (st(b).m ?? 0) || collator.compare(a.n, b.n),
       perm: (a, b) => collator.compare(`${st(a).p} ${st(a).o}:${st(a).g}`, `${st(b).p} ${st(b).o}:${st(b).g}`) || collator.compare(a.n, b.n),
@@ -13258,14 +13380,21 @@ window.UC_COVER_FONT = [
     const gb = $('.uc-galbtn', p.el);
     if (gb) { gb.hidden = (!p.gal && !galFits(p)) || !!mus; gb.classList.toggle('on', !!p.gal); gb.title = p.gal ? 'Back to the list' : 'Gallery view - pictures as tiles; the other pane shows the one you pick'; $('.uc-galsz', p.el).hidden = !p.gal && !p.mt; }
     const n = p.items.filter(it => !it.up).length;
-    $('.count', p.el).textContent = p.loading ? 'loading…' : p.mode === 'find' ? `${n} search results` : `${n.toLocaleString()} items`;
-    $('.uc-endfind', p.el).hidden = p.mode !== 'find';
+    $('.count', p.el).textContent = p.loading ? 'loading…' : isFlat(p) ? flatCount(p, n) : p.mode === 'find' ? `${n} search results` : `${n.toLocaleString()} items`;
+    const ef = $('.uc-endfind', p.el), flat = isFlat(p);
+    ef.hidden = p.mode !== 'find' || flat;      // Flat view: More > Un-flatten, Ctrl+B or the right-click menu - no pill in the header
+    if (flat !== !!p.wasFlat) {
+      p.wasFlat = flat; p.el.classList.toggle('flat', flat); p.pathEl.classList.toggle('flat', flat);
+      ef.textContent = flat ? '✕ Close flat view' : '✕ Close results';
+      ef.title = flat ? 'Back to the normal list of this folder (Ctrl+B)' : 'Leave the search results and go back to the folder';
+      applyCols(p);
+    }
     const bk = $('.uc-back', p.el), prev = p.hist[p.hist.length - 1];
     bk.disabled = !p.hist.length; bk.title = prev ? `Back to ${prev}` : 'Back to the folder you were in before';
     const fw = $('.uc-fwd', p.el), next = p.fwd[p.fwd.length - 1];
     fw.disabled = !p.fwd.length; fw.title = next ? `Forward to ${next}` : 'Forward (after going back)';
     if (!p.el.querySelector('.side').textContent) $('.side', p.el).textContent = p.i ? 'Right' : 'Left';
-    if (document.activeElement !== p.crumb) p.crumb.value = p.mode === 'find' ? `Find: ${p.findInfo.label}` : p.path;
+    if (document.activeElement !== p.crumb) p.crumb.value = isFlat(p) ? p.findInfo.start : p.mode === 'find' ? `Find: ${p.findInfo.label}` : p.path;
     renderTrail(p);
     drawRows(p); updateSelInfo(p); queueStat(p);
   }
@@ -13303,6 +13432,7 @@ window.UC_COVER_FONT = [
       html += `<div class="${cls}" data-idx="${i}" style="top:${i * ROW}px"${!it.up && fine ? ' draggable="true"' : ''}>
         <div class="col-sel">${it.up ? '' : `<span class="box${sel ? ' on' : ''}"></span>`}</div>
         <div class="nm col-name${isDir ? ' dir' : ''}${it.t === 'l' ? ' link' : ''}${it.up ? ' up' : ''}" title="${esc(it.n)}${s && s.l ? ' → ' + esc(s.l) : ''}">${it.up ? UP_ICON : ''}${tree && !it.up ? `<span class="tcar${isDir ? '' : ' none'}${isDir && p.tree.has(fullPath(p, it)) ? ' on' : ''}" style="margin-left:${(it.depth || 0) * 16}px"${isDir ? ' title="Show what\'s inside here"' : ''}>${isDir ? mi('chev') : ''}</span>` : ''}${it.exit ? 'Back to ' + esc(p.findInfo.start) : binLabel(p, it) || (cm ? `<span class="nm-t ${cm}">${esc(it.n)}</span>` : esc(it.n))}${cs && CMP_TAG[cs] ? `<span class="cmp-tag ${cs}">${CMP_TAG[cs]}</span>` : ''}${cm ? `<span class="clip-tag ${cm}">${cm === 'cut' ? '✂ cut' : cm === 'del' ? '🗑 to delete' : '⧉ copy'}</span>` : ''}${dur ? `<span class="mus-len">${fmtT(dur)}</span>` : ''}${s && s.n > 1 && !it.up ? `<span class="nl-tag" title="Hard-linked: this file is in ${s.n} places, and takes its space only once">${LINK_IC}${s.n}</span>` : ''}${it.t === 'l' && !it.up ? `<span class="nl-tag sym" title="Symbolic link${s && s.l ? ' → ' + esc(s.l) : ''}">${SYM_IC}link</span>` : ''}${p.ud && p.udMap ? udCell(p, it) : ''}</div>
+        <div class="col-loc"${it.up ? '' : ` title="${esc(parent(it.abs || ''))}"`}>${it.up ? '' : it.loc ? esc(it.loc) : '<span class="muted">this folder</span>'}</div>
         <div class="num col-size${isDir && dirSize(p, it) != null ? ' dsz' : ''}${!isDir && s && s.s >= 1e9 ? ' gb' : ''}">${it.up ? '—' : isDir && dirSize(p, it) != null ? fmtSize(dirSize(p, it)) : s ? (isDir ? '—' : fmtSize(s.s)) : ''}</div>
         <div class="col-disk">${it.up ? '' : diskCell(p, it)}</div>
         <div class="perm col-date" title="${s && s.m ? new Date(s.m * 1000).toLocaleString() : ''}">${it.up ? '—' : s ? fmtDate(s.m) : ''}</div>
@@ -13340,12 +13470,19 @@ window.UC_COVER_FONT = [
     } else {
       el.textContent = p.mode === 'find' ? `in ${p.findInfo.start}` : '';
       if (!p.loading && p.arc) $('.count', p.el).textContent = `${total.toLocaleString()} item${total === 1 ? '' : 's'} · read-only${fltNote}`;
-      else if (!p.loading) $('.count', p.el).textContent = p.mode === 'find' ? `${total} search results` : p.flt ? `${total.toLocaleString()} of ${p.all.filter(it => showHidden || !it.n.startsWith('.')).length.toLocaleString()} items${fltNote}` : `${total.toLocaleString()} items`;
+      else if (!p.loading) $('.count', p.el).textContent = isFlat(p) ? flatCount(p, total) + (p.flt ? fltNote : '') : p.mode === 'find' ? `${total} search results` : p.flt ? `${total.toLocaleString()} of ${p.all.filter(it => showHidden || !it.n.startsWith('.')).length.toLocaleString()} items${fltNote}` : `${total.toLocaleString()} items`;
     }
     if (!p.loading) { if (p.arc) p.free = null; $('.freeinfo', p.el).textContent = p.free != null ? `${fmtBytes(p.free)} free` : ''; $('.hfree', p.el).textContent = p.free != null ? `${fmtBytes(p.free)} free` : ''; }
   }
   function updateChrome() {
     const p = A();
+    /* More > Flat view turns into Un-flatten (in the Flat view colour) while the active pane is flat */
+    $$('.uc-fk[data-more][data-act="flat"]').forEach(b => {
+      const on = isFlat(p); if (b.classList.contains('un-flat') === on && b.lastChild.nodeType === 3) return;
+      b.classList.toggle('un-flat', on);
+      b.lastChild.textContent = on ? 'Un-flatten' : 'Flat view';
+      b.title = on ? 'Back to the normal list of this folder (Ctrl+B)' : 'Every file in this folder and the folders inside it, in one list (Ctrl+B)';
+    });
     try { tabShowName(); } catch (e) {}        // the browser's tab follows the active folder
     renderBookmarks();
     $('#uc-free').textContent = p.free != null ? `free ${fmtBytes(p.free)}` : 'free —';
@@ -13450,7 +13587,7 @@ window.UC_COVER_FONT = [
     /* music library: a folder picked on the left opens on the right; the left stays on the artists */
     if (mus && p.i === 0 && itDir(p, it)) { p.cursor = i; drawRows(p); clearTimeout(musFollowT); return load(panes[1], fullPath(p, it)); }
     if (it.t === 'd' || (it.t === 'l' && s && s.d)) return load(p, fullPath(p, it));
-    if (p.mode === 'find') return load(p, parent(it.abs), base(it.abs));
+    if (p.mode === 'find' && !isFlat(p)) return load(p, parent(it.abs), base(it.abs));   // a search hit: go to it (Flat view opens it, like a folder does)
     if (it.t === 'l' && !s) return load(p, fullPath(p, it));
     /* an archive opens like a folder (read-only) - F3 still gives its plain list */
     if (it.t !== 'd' && ARCH_RE.test(it.n) && !p.root) return load(p, fullPath(p, it));
@@ -13524,7 +13661,8 @@ window.UC_COVER_FONT = [
     enter: '<path d="M13 3v5.5H3.5M6.5 5.5l-3 3 3 3"/>',
     download: '<path d="M8 2v8.5M4.8 7.3 8 10.5l3.2-3.2M2.5 11v2.5h11V11"/>',
     upload: '<path d="M8 10.5V2M4.8 5.2 8 2l3.2 3.2M2.5 11v2.5h11V11"/>',
-    chev: '<path d="M6 3.5 10.5 8 6 12.5"/>'
+    chev: '<path d="M6 3.5 10.5 8 6 12.5"/>',
+    flat: '<path d="M1.8 3.2h4l1.3 1.3h7.1v8.3H1.8z"/><path d="M4.4 7.5h7.2M4.4 10h7.2"/>'
   };
   const mi = k => MI[k] ? `<svg viewBox="0 0 16 16" aria-hidden="true">${MI[k]}</svg>` : '';
 
@@ -13545,7 +13683,7 @@ window.UC_COVER_FONT = [
     const sheet = touch && Math.min(innerWidth, innerHeight) < 600;
     const keys = finePointer();
     ctxEl.innerHTML = `<div class="ctx-h"><span class="dot" aria-hidden="true">🟢</span><span class="t">${esc(head)}</span></div>` + ctxItems.map((m, n) => m === '-' ? '<hr>'
-      : `<button type="button" role="menuitem" data-n="${n}" class="${m.hl ? 'hl' : ''}${m.danger ? ' danger' : ''}${m.lock ? ' locked' : ''}" ${m.off ? 'disabled' : ''}>
+      : `<button type="button" role="menuitem" data-n="${n}" class="${m.hl ? 'hl' : ''}${m.danger ? ' danger' : ''}${m.cls ? ' ' + m.cls : ''}${m.lock ? ' locked' : ''}" ${m.off ? 'disabled' : ''}>
           <span class="ic">${mi(m.ic)}</span><span class="lb">${esc(m.label)}${m.sub ? `<small>${esc(m.sub)}</small>` : ''}</span>${m.lock ? '<span class="sc">🔒</span>' : keys && m.sc ? `<span class="sc">${m.sc}</span>` : ''}</button>`).join('')
       + (sheet ? '<button type="button" class="ctx-cancel">Cancel</button>' : '');
     ctxEl.classList.toggle('sheet', sheet); ctxEl.classList.toggle('touch', touch && !sheet);
@@ -14042,6 +14180,7 @@ window.UC_COVER_FONT = [
                  { label: 'Copy path', ic: 'link', run: () => copyText(path) });
       return showMenu(x, y, base(path) || path, items);
     }
+    if (isFlat(p)) items.push(UNFLAT(p), '-');
     if (one && isDir) items.push({ label: 'Open', ic: 'open', sc: 'Enter', hl: true, run: () => openItem(p, i) },
                                  { label: 'Open in the other pane', ic: 'pane', run: () => load(B(), path) });
     else if (one) {
@@ -14049,6 +14188,7 @@ window.UC_COVER_FONT = [
       if (!NO_EDIT.test(path)) items.push({ label: 'Edit', ic: 'edit', sc: fkKeyOf('edit'), run: () => actOn(p, idx, 'edit') });
       else if (EDIT_IMG.test(path)) items.push({ label: 'Edit picture…', ic: 'edit', sub: 'rotate, crop, resize, change type', run: () => openImageEditor(path) });
       items.push({ label: 'Show in the other pane', ic: 'pane', run: () => load(B(), parent(path), base(path)) });
+      if (isFlat(p)) items.push({ label: 'Go to its folder', ic: 'enter', sub: 'leaves Flat view', run: () => load(p, parent(path), base(path)) });
     }
     /* music: tags and covers */
     const auds = its.filter(t => !itDir(p, t) && GAL_AUD.test(t.n));
@@ -14081,7 +14221,7 @@ window.UC_COVER_FONT = [
     if (nT && one && isDir && p.mode === 'dir') items.push({ label: `Paste into "${base(path)}"`, ic: 'paste', hl: true, sub: `${nT} item${nT === 1 ? '' : 's'} from the list`, run: () => pasteHere(p, path) });
     items.push('-');
     if (one) items.push({ label: 'Rename…', ic: 'rename', sc: fkKeyOf('rename'), lock: lockIf('renaming'), run: () => actOn(p, idx, 'rename') });
-    else if (inDir && p.sel.size) items.push({ label: 'Batch rename…', ic: 'rename', lock: lockIf('renaming'), run: () => actOn(p, idx, 'brename') });
+    else if (listable(p) && p.sel.size) items.push({ label: 'Batch rename…', ic: 'rename', lock: lockIf('renaming'), run: () => actOn(p, idx, 'brename') });
     items.push({ label: 'Fix access…', ic: 'key', sub: 'so shares and Docker apps can open it (nobody / users)', lock: lockIf('changing permissions'), run: () => actOn(p, idx, 'perms') },
                { label: 'Permissions…', ic: 'key', sc: fkKeyOf('perms'), lock: lockIf('changing permissions'), run: () => actOn(p, idx, 'perms') });
     if (one && isDir) items.push({ label: "What's using space here", ic: 'size', sub: 'a map and a list, biggest first', run: () => openSpaceTool(path) });
@@ -14091,6 +14231,7 @@ window.UC_COVER_FONT = [
     items.push('-');
     if (one && isDir) {
       items.push({ label: 'Find in this folder…', ic: 'find', run: () => findDialog(p, { path }) },
+                 { label: 'Flat view of this folder', ic: 'flat', sc: 'Ctrl B', sub: 'every file inside it, in one list', run: () => flatOpen(p, path) },
                  { label: 'Add to shortcuts', ic: 'star', run: () => addBookmark(path) });
     }
     if (!p.root) items.push({ label: one && !isDir ? 'Download' : 'Download as .zip', ic: 'download', sub: one && !isDir ? 'to this computer' : `${one ? 'the folder' : `the ${its.length.toLocaleString()} items`}, in one .zip - to this computer`, run: () => downloadPaths(its.map(t => fullPath(p, t))) });
@@ -14101,7 +14242,7 @@ window.UC_COVER_FONT = [
     items.push({ label: one ? 'Copy path' : 'Copy paths', ic: 'link', run: () => copyText(its.map(t => fullPath(p, t)).join('\n')) });
     if (p.trash && its.some(t => itDir(p, t))) items.push('-', { label: 'Restore', ic: 'restore', hl: true, lock: lockIf('restoring from the trash'), run: () => actOn(p, idx, 'restore') });
     const q = B();
-    if (inDir && q.mode === 'dir' && !q.root) {
+    if (listable(p) && q.mode === 'dir' && !q.root) {
       const into = `into ${base(q.path) || q.path} (${q.i ? 'right' : 'left'} pane)`;
       items.push('-', { label: 'Copy to the other pane', ic: 'copy', sc: fkKeyOf('copy'), sub: into, run: () => actOn(p, idx, 'copy') },
                       { label: 'Move to the other pane', ic: 'pane', sc: fkKeyOf('move'), sub: into, lock: lockIf('moving'), run: () => actOn(p, idx, 'move') },
@@ -14110,8 +14251,15 @@ window.UC_COVER_FONT = [
     items.push('-', { label: forGood ? 'Delete for good…' : 'Delete…', ic: 'trash', sc: fkKeyOf('delete') || 'Del', danger: true, lock: lockIf('deleting'), run: () => actOn(p, idx, 'delete') });
     showMenu(x, y, one ? base(path) : `${its.length.toLocaleString()} ticked items`, items);
   }
+  /* Flat view's way out, in the right-click menus (in the Flat view colour) */
+  const UNFLAT = p => ({ label: 'Un-flatten', ic: 'flat', sc: 'Ctrl B', cls: 'un-flat', sub: 'back to the normal list of ' + (base(p.findInfo.start) || p.findInfo.start), run: () => load(p, p.findInfo.start) });
   function emptyMenu(p, x, y) {
     setActive(p.i);
+    if (isFlat(p)) return showMenu(x, y, 'Flat view · ' + (base(p.findInfo.start) || p.findInfo.start), [
+      UNFLAT(p), '-',
+      { label: 'Select all', ic: 'check', sc: 'Ctrl A', run: () => selectCmd('all') },
+      { label: 'Select by pattern…', ic: 'pattern', sub: 'like *.srt', run: () => { const pat = $('.uc-pat'); pat.focus(); pat.select(); } },
+      { label: 'Refresh', ic: 'refresh', run: () => refresh(p) }]);
     if (p.mode !== 'dir' || p.root) return;
     if (p.arc) return showMenu(x, y, base(p.arc.file) + ' · read-only', [
       { label: 'Select all', ic: 'check', sc: 'Ctrl A', run: () => selectCmd('all') },
@@ -14131,6 +14279,7 @@ window.UC_COVER_FONT = [
       { label: 'Refresh', ic: 'refresh', run: () => refresh(p) },
       mus ? { label: 'Close music library', ic: 'view', sub: 'both panes stay where they are', run: () => musExit() } : p.gal ? { label: 'List view', ic: 'view', run: () => galSet(p, false) } : { label: 'Gallery view', ic: 'view', sub: 'pictures as tiles, a big preview in the other pane', run: () => galSet(p, true) },
       { label: 'Compare with the other pane', ic: 'compare', run: () => { musExit(); act('compare'); } },
+      p.arc ? null : { label: 'Flat view', ic: 'flat', sc: 'Ctrl B', sub: 'every file in here and in the folders inside, in one list', run: () => flatOpen(p, p.path) },
       '-',
       { label: "What's using space here", ic: 'size', sub: 'a map and a list, biggest first', run: () => openSpaceTool(p.path) },
       { label: "Copy this folder's path", ic: 'link', run: () => copyText(p.path) },
@@ -14360,7 +14509,7 @@ window.UC_COVER_FONT = [
     updateSelInfo(p);
   }
   function typeAhead(ch) {
-    if (filterMode() && A().mode === 'dir' && !A().root) {
+    if (filterMode() && listable(A())) {
       prefix += ch; clearTimeout(prefixTimer); prefixTimer = setTimeout(() => { prefix = ''; }, 1200);
       return setFilter(A(), (A().flt || '') + ch);
     }
@@ -14370,7 +14519,7 @@ window.UC_COVER_FONT = [
     prefixTimer = setTimeout(() => { if (document.activeElement !== jumpBox) clearJump(); }, 1200);
     jumpTo(prefix);
   }
-  jumpBox.addEventListener('input', () => { clearTimeout(prefixTimer); if (filterMode() && A().mode === 'dir' && !A().root) return setFilter(A(), jumpBox.value); jumpTo(jumpBox.value); });
+  jumpBox.addEventListener('input', () => { clearTimeout(prefixTimer); if (filterMode() && listable(A())) return setFilter(A(), jumpBox.value); jumpTo(jumpBox.value); });
   jumpBox.addEventListener('keydown', e => {
     e.stopPropagation();
     if (e.key === 'ArrowDown') { e.preventDefault(); jumpTo(jumpBox.value, 1); }
@@ -14400,6 +14549,7 @@ window.UC_COVER_FONT = [
     const fk = e.key === 'Delete' ? 'delete' : /^F\d+$/.test(e.key) && !e.shiftKey ? fkMap()[e.key] : null;
     if (fk) { e.preventDefault(); sound.play('click'); return act(fk); }
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); return doUndo(); }
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b') { e.preventDefault(); return act('flat'); }
     /* Copy / Cut / Paste - unless text is selected (then it's the browser's copy) */
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && /^[cxv]$/i.test(e.key) && !String(getSelection())) {
       if (termLast) return;                       // the terminal's - the browser pastes, and the text goes there (above)
@@ -14517,7 +14667,7 @@ window.UC_COVER_FONT = [
   sortSel.addEventListener('change', () => { sortKey = sortSel.value; saveSort(); panes.forEach(p => applySort(p)); });
   sortDir.addEventListener('click', () => { sortRev = !sortRev; saveSort(); panes.forEach(p => applySort(p)); });
   const hid = $('.uc-showhidden'); hid.checked = showHidden;
-  hid.addEventListener('change', () => { showHidden = hid.checked; store.set('hidden', showHidden); panes.forEach(p => { p.sel.clear(); applySort(p); }); });
+  hid.addEventListener('change', () => { showHidden = hid.checked; store.set('hidden', showHidden); panes.forEach(p => { p.sel.clear(); if (isFlat(p)) flatOpen(p, p.findInfo.start, true); else applySort(p); }); });
   $$('[data-act]').forEach(b => b.addEventListener('click', () => act(b.dataset.act)));
   if (JSON.stringify(fkMap()) !== JSON.stringify(FK_PRESETS.uc[2])) renderFk();
   /* the button bar can be hidden for more room (the Buttons box in the Select row, or Settings > General) */
@@ -14924,7 +15074,7 @@ window.UC_COVER_FONT = [
         : `<b>This cannot be undone.</b> The trash is switched off (Settings > Safety & trash), so the old versions are deleted for good.`}</div>`,
       [{ label: 'Cancel' }, { label: `Replace ${n.toLocaleString()}`, primary: true, danger: true, run: go }], 'pm-dlg');
   }
-  const refresh = (p, name) => p.mode === 'dir' ? load(p, p.path, name) : null;
+  const refresh = (p, name) => p.mode === 'dir' ? load(p, p.path, name) : isFlat(p) ? flatOpen(p, p.findInfo.start, true) : null;
   const refreshBoth = () => { refresh(A()); if (B().path !== A().path || B().mode !== 'dir') refresh(B()); else refresh(B()); };
 
   /* ---------- auto-refresh (opt-in: Settings > General) ----------
@@ -15135,6 +15285,79 @@ window.UC_COVER_FONT = [
     }
   }
 
+  /* ---------- Flat view (Ctrl+B) ----------
+   * Every file in a folder and all the folders inside it, in one list, with a Location column.
+   * It's the search-results list underneath, so copy, move, delete, view and the filter all work;
+   * Batch rename renames each file in its own folder. Files only - folders aren't listed. */
+  const FLAT_CAP = 50000;
+  const flatCount = (p, n) => `${n.toLocaleString()} file${n === 1 ? '' : 's'}${p.findInfo.truncated ? ` - the first ${FLAT_CAP.toLocaleString()} of ${p.findInfo.total.toLocaleString()}` : ''}`;
+  async function flatOpen(p, dir, again) {
+    dir = (dir || '').replace(/\/+$/, '');
+    if (!dir || dir === '/mnt' || p.root) return toast('Flat view needs a folder - open a share, disk or a folder in one', true);
+    if (p.arc) return toast(ARC_NO.flat, true);
+    if (p.ctl) p.ctl.abort();
+    const ctl = p.ctl = new AbortController(), seq = p.seq = (p.seq || 0) + 1;
+    const wasFlat = isFlat(p) && p.findInfo.start === dir ? p.findInfo : null;
+    const keep = again && wasFlat ? { top: p.list.scrollTop, cur: (p.items[p.cursor] || {}).abs, ticks: new Set([...p.sel].map(i => p.items[i]).filter(it => it && !it.up).map(it => it.abs)) } : null;
+    p.loading = true; p.error = null;
+    if (!again) { draw(p); waitStart(p, dir); }
+    let r = null;
+    try { r = await api('flat', { path: dir, hidden: showHidden ? '1' : '0' }, ctl.signal); }
+    catch (e) { if (seq === p.seq && e.name !== 'AbortError') toast(e.message, true); }
+    if (seq !== p.seq) return;
+    p.ctl = null; waitStop(p); p.loading = false;
+    if (!r) { draw(p); updateChrome(); return; }
+    if (cmpOn) endCompare(true);
+    if (!wasFlat && !booting) sound.play('open');
+    const pre = r.start + '/';
+    p.mode = 'find'; p.trash = false; p.root = false; p.origins = null; p.ud = null; p.udMap = null; p.path = r.start;
+    if (!wasFlat) { p.flt = ''; p.hidTicks = new Set(); try { if (p === A() && filterMode()) { jumpBox.value = ''; jumpBox.classList.remove('filtering', 'miss'); } } catch (e) {} }
+    p.findInfo = { start: r.start, label: base(r.start) || r.start, flat: true, truncated: !!r.truncated, total: r.total || 0, empty: r.empty || [], offer: wasFlat ? wasFlat.offer : null };
+    p.all = r.items.map(([rel, t]) => { const k = rel.lastIndexOf('/'); return { n: k < 0 ? rel : rel.slice(k + 1), loc: k < 0 ? '' : rel.slice(0, k), t, abs: pre + rel }; });
+    p.stats = new Map(r.items.map(([rel, t, sz, m, pm, o, g, nl, l]) => [pre + rel, Object.assign({ s: sz, m, p: pm, o, g, d: false, l }, t === 'f' && nl > 1 ? { n: nl } : {})]));
+    p.dirSizes = new Map(); p.locs = new Map(); p.sel.clear(); p.cursor = 0; p.armed = null;
+    if (!keep) p.list.scrollTop = 0;
+    applyCols(p);
+    await applySort(p, true);
+    if (keep) {
+      p.items.forEach((it, i) => { if (!it.up && keep.ticks.has(it.abs)) p.sel.add(i); });
+      const ix = keep.cur ? p.items.findIndex(it => it.abs === keep.cur) : -1;
+      p.cursor = ix >= 0 ? ix : Math.min(p.cursor, p.items.length - 1);
+      p.list.scrollTop = keep.top;
+    } else if (p.items.length > 1) p.cursor = 1;           // on the first file, not on "Back to…"
+    draw(p); updateChrome();
+    if (r.truncated && !again) toast(`Flat view lists the first ${FLAT_CAP.toLocaleString()} files of ${r.total.toLocaleString()} - open a folder further down to see all of them`);
+    flatOfferEmpty(p);
+  }
+  /* After a move out of Flat view: the folders it left with nothing in them - remove them? (once, when nothing is still moving) */
+  function flatOfferEmpty(p) {
+    const fi = isFlat(p) ? p.findInfo : null;
+    if (!fi || !fi.offer || (lastJobs || []).some(j => ['running', 'queued'].includes(j.state))) return;
+    if (!modal.hidden) { clearTimeout(p.offerT); p.offerT = setTimeout(() => { if (p.findInfo === fi) flatOfferEmpty(p); }, 1500); return; }   // the progress window is still closing
+    const fresh = fi.empty.filter(d => !fi.offer.has(d)); fi.offer = null;
+    if (!fresh.length) return;
+    const shown = fresh.slice().sort(collator.compare);
+    openDlg(`Remove ${fresh.length === 1 ? 'the empty folder' : `${fresh.length} empty folders`}?`, `
+      <p>The move left ${fresh.length === 1 ? 'this folder' : 'these folders'} in <span class="mono">${esc(fi.start)}</span> with nothing in ${fresh.length === 1 ? 'it' : 'them'}:</p>
+      <div class="fl-empty mono">${shown.slice(0, 200).map(d => `<div>${esc(d)}/</div>`).join('')}${shown.length > 200 ? `<div class="muted">…and ${shown.length - 200} more</div>` : ''}</div>
+      <p class="muted">Only folders that are really empty are removed. Undo brings them back.</p>`,
+      [{ label: 'Keep them' }, { label: fresh.length === 1 ? 'Remove it' : 'Remove them', primary: true, run: async () => {
+        try {
+          const x = await api('rm_empty', { path: fi.start, dirs: fresh });
+          done(`Removed ${x.gone.length} empty folder${x.gone.length === 1 ? '' : 's'}${x.kept.length ? ` - ${x.kept.length} had something in them and stayed` : ''}`, x.hist);
+        } catch (e) { toast(e.message, true); }
+        refreshBoth();
+      } }]);
+  }
+  /* Copy/Move from Flat view: files with the same name, from different folders, all land in one folder */
+  function flatDupNote(t, name) {
+    const seen = new Map();
+    for (const x of t) { const k = base(x.path); seen.set(k, (seen.get(k) || 0) + 1); }
+    const dup = [...seen].filter(([, n]) => n > 1).map(([k]) => k);
+    if (!dup.length) return '';
+    return `<div class="warnbox">${dup.length === 1 ? `<b>${esc(dup[0])}</b> is` : `${dup.length} names (${dup.slice(0, 3).map(d => `<b>${esc(d)}</b>`).join(', ')}${dup.length > 3 ? ' …' : ''}) are`} in more than one folder, and they all go into one folder. Skip keeps the first one${name === 'move' ? ' (the others stay where they are)' : ''}; Replace keeps the last.</div>`;
+  }
+
   /* ---------- image & PDF viewer (F2 on those files) ---------- */
   /* RAW photos (Fuji, Nikon, Canon, Sony, DNG, Olympus, Panasonic, Pentax, Samsung): shown from the
    * camera's own JPG preview inside the file - the server finds it, nothing to install */
@@ -15171,7 +15394,7 @@ window.UC_COVER_FONT = [
     /* All the pictures in this folder, so ‹ Prev / Next › can flip through them. */
     const p = A();
     let list = [path];
-    if (p.mode === 'dir' && parent(path) === p.path)
+    if ((p.mode === 'dir' && parent(path) === p.path) || (isFlat(p) && p.items.some(it => it.abs === path)))
       list = p.items.filter(it => !it.up && it.t !== 'd' && IMG_EXT.has((it.n.split('.').pop() || '').toLowerCase())).map(it => fullPath(p, it));
     let i = Math.max(0, list.indexOf(path));
     const cur = () => list[i];
@@ -18564,12 +18787,16 @@ window.UC_COVER_FONT = [
     /* dates are needed for [date] and "order by date" */
     const need = t.map(x => x.it.abs || x.it.n).filter(k => !(p.stats.get(k) || {}).m);
     if (need.length) { try { const r = await api('stat', { path: p.path, names: need }); for (const [k, v] of Object.entries(r.stats)) p.stats.set(k, v || {}); } catch (e) {} }
-    const bdir = parent(t[0].path);
-    const items = t.map(x => ({ n: x.it.n, dir: x.it.t === 'd', m: (p.stats.get(x.it.abs || x.it.n) || {}).m || 0, on: true }));
-    const renaming = new Set(items.map(i => i.n));
-    const others = new Set((bdir === p.path ? p.all : (p.tree && p.tree.get(bdir)) || []).map(i => i.n).filter(n => !renaming.has(n)));   // names staying put in this folder
+    /* Flat view: the files can be in many folders - each is renamed in its own folder ("sub" is that folder, under the flattened one) */
+    const flat = isFlat(p);
+    const bdir = flat ? p.findInfo.start : parent(t[0].path);
+    const items = t.map(x => ({ n: x.it.n, sub: flat ? x.it.loc || '' : '', folder: base(parent(x.path)), dir: x.it.t === 'd', m: (p.stats.get(x.it.abs || x.it.n) || {}).m || 0, on: true }));
+    const key = (sub, n) => (sub ? sub + '/' : '') + n;
+    const renaming = new Set(items.map(i => key(i.sub, i.n)));
+    const others = new Set((flat ? p.all.map(i => key(i.loc, i.n)) : (bdir === p.path ? p.all : (p.tree && p.tree.get(bdir)) || []).map(i => i.n)).filter(n => !renaming.has(n)));   // names staying put in each folder
+    const nFolders = new Set(items.map(i => i.sub)).size;
     const st = { mode: 'replace', find: '', repl: '', mcase: false, first: false, regex: false, keepExt: true,
-                 addText: '', addWhere: 'before', pattern: '[name] [n]', start: 1, digits: 2, order: 'name', caseTo: 'lower' };
+                 addText: '', addWhere: 'before', pattern: '[name] [n]', start: 1, digits: 2, order: 'name', caseTo: 'lower', perFolder: nFolders > 1 };
     const folder = base(bdir);
     const pad = (n, d) => String(n).padStart(d, '0');
     const fmtD = m => { const d = new Date(m * 1000); return `${d.getFullYear()}-${pad(d.getMonth() + 1, 2)}-${pad(d.getDate(), 2)}`; };
@@ -18586,8 +18813,8 @@ window.UC_COVER_FONT = [
         catch (e) { err = 'That pattern isn\'t valid: ' + e.message; }
       }
       const order = [...items].sort((a, b) => st.order === 'date' ? (a.m - b.m) || collator.compare(a.n, b.n) : collator.compare(a.n, b.n));
-      const num = new Map(); let k = +st.start || 0;
-      order.forEach(it => { if (it.on) num.set(it, k++); });
+      const num = new Map(), next = new Map();     // Flat view: "Start again in each folder" counts each folder on its own
+      order.forEach(it => { if (!it.on) return; const g = st.perFolder && nFolders > 1 ? it.sub : ''; const k = next.has(g) ? next.get(g) : +st.start || 0; num.set(it, k); next.set(g, k + 1); });
       for (const it of items) {
         const [stem, ext] = split(it);
         let nw = stem, hiOld = esc(stem), hiNew = null;
@@ -18607,7 +18834,7 @@ window.UC_COVER_FONT = [
           hiNew = st.addWhere === 'before' ? `<mark class="add">${esc(st.addText)}</mark>${esc(stem)}` : `${esc(stem)}<mark class="add">${esc(st.addText)}</mark>`;
         } else if (st.mode === 'number') {
           const n = num.has(it) ? pad(num.get(it), Math.max(1, Math.min(9, +st.digits || 1))) : '';
-          nw = st.pattern.replace(/\[n\]/gi, n).replace(/\[name\]/gi, stem).replace(/\[date\]/gi, it.m ? fmtD(it.m) : '').replace(/\[folder\]/gi, folder);
+          nw = st.pattern.replace(/\[n\]/gi, n).replace(/\[name\]/gi, stem).replace(/\[date\]/gi, it.m ? fmtD(it.m) : '').replace(/\[folder\]/gi, it.folder || folder);
         } else if (st.mode === 'case') {
           nw = st.caseTo === 'lower' ? stem.toLowerCase() : st.caseTo === 'upper' ? stem.toUpperCase() : st.caseTo === 'title' ? titleCase(stem) : stem.charAt(0).toUpperCase() + stem.slice(1).toLowerCase();
         }
@@ -18617,7 +18844,7 @@ window.UC_COVER_FONT = [
       }
       /* problems: bad names, two files ending up with the same name, or a name already used by something not being renamed */
       const counts = new Map();
-      for (const it of items) if (it.on) { const key = it.new.toLowerCase(); counts.set(key, (counts.get(key) || 0) + 1); }
+      for (const it of items) if (it.on) { const k = key(it.sub, it.new.toLowerCase()); counts.set(k, (counts.get(k) || 0) + 1); }
       for (const it of items) {
         it.prob = '';
         if (!it.on) { it.st = 'off'; continue; }
@@ -18626,8 +18853,8 @@ window.UC_COVER_FONT = [
         else if (/[\/\0]/.test(it.new)) it.prob = 'names can\'t contain /';
         else if (new Blob([it.new]).size > 255) it.prob = 'the new name is too long';
         else if (it.new !== it.new.trim()) it.prob = 'starts or ends with a space';
-        else if (others.has(it.new)) it.prob = `"${it.new}" already exists here`;
-        else if (counts.get(it.new.toLowerCase()) > 1) it.prob = 'another file would get the same name';
+        else if (others.has(key(it.sub, it.new))) it.prob = `"${it.new}" already exists ${flat ? 'in that folder' : 'here'}`;
+        else if (counts.get(key(it.sub, it.new.toLowerCase())) > 1) it.prob = `another file${flat ? ' in that folder' : ''} would get the same name`;
         it.st = it.prob ? 'bad' : 'go';
       }
       return err;
@@ -18641,7 +18868,7 @@ window.UC_COVER_FONT = [
         <button type="button" class="br-saveas">Save these settings as…</button>
         <div class="br-snote" hidden></div></div>
       <div class="br-top"><span class="br-seg">${modeTabs.map(([k, l]) => `<button data-mode="${k}" class="${k === st.mode ? 'on' : ''}">${l}</button>`).join('')}</span>
-        <span class="muted">${items.length} item${items.length === 1 ? '' : 's'} ticked in <span class="mono">${esc(folder || p.path)}</span></span></div>
+        <span class="muted">${items.length} item${items.length === 1 ? '' : 's'} ticked in <span class="mono">${esc(folder || p.path)}</span>${flat && nFolders > 1 ? ` and the folders inside it (${nFolders} folders) - each file keeps its folder` : ''}</span></div>
       <div class="br-rules"></div>
       <details class="br-help"><summary></summary><div class="br-help-body"></div></details>
       <details class="br-help br-rx"><summary>Regex cheat sheet - ready-made patterns to click</summary><div class="br-rx-body">${BR_RX}</div></details>
@@ -18665,11 +18892,11 @@ window.UC_COVER_FONT = [
       if (ex.length < 2) ex.push(...[...items].sort((a, b) => collator.compare(a.n, b.n)).filter(i => !ex.includes(i)).slice(0, 2 - ex.length));
       const make = (pat, it, n, digits) => {
         const [stem, ext] = split(it);
-        return pat.replace(/\[n\]/gi, String(n).padStart(digits, '0')).replace(/\[name\]/gi, stem).replace(/\[date\]/gi, it.m ? fmtD(it.m) : '2024-07-15').replace(/\[folder\]/gi, folder) + ext;
+        return pat.replace(/\[n\]/gi, String(n).padStart(digits, '0')).replace(/\[name\]/gi, stem).replace(/\[date\]/gi, it.m ? fmtD(it.m) : '2024-07-15').replace(/\[folder\]/gi, it.folder || folder) + ext;
       };
       const rows = [
         ['Photo [n]', 'Start at 1, Digits 2', 1, 2, 'Plain words plus a number that counts up.'],
-        ['[folder] - [n]', 'Start at 1, Digits 2', 1, 2, `The folder's name ("${folder}") plus a number.`],
+        ['[folder] - [n]', 'Start at 1, Digits 2', 1, 2, flat && nFolders > 1 ? "Each file's folder name plus a number." : `The folder's name ("${folder}") plus a number.`],
         ['[name] - Part [n]', 'Start at 1, Digits 1', 1, 1, 'Keeps each old name and adds a part number.'],
         ['[date] [name]', 'no number needed', 1, 2, "Puts each file's date in front of its old name."],
       ];
@@ -18678,7 +18905,7 @@ window.UC_COVER_FONT = [
         <table class="br-hl"><tr><td class="mono">[n]</td><td>a number that goes up by one for each file. <b>Start at</b> is the first number; <b>Digits</b> adds zeros in front so they sort neatly (2 digits: 01, 02 … 10).</td></tr>
           <tr><td class="mono">[name]</td><td>the file's name as it is now (without the extension)</td></tr>
           <tr><td class="mono">[date]</td><td>the date of the file, like 2024-07-15</td></tr>
-          <tr><td class="mono">[folder]</td><td>the name of this folder: "${esc(folder)}"</td></tr></table>
+          <tr><td class="mono">[folder]</td><td>${flat && nFolders > 1 ? 'the name of the folder each file is in' : `the name of this folder: "${esc(folder)}"`}</td></tr></table>
         <p><b>Examples with your files</b> - the first two of the ones you ticked:</p>
         <table class="br-ex"><tr><th>Type in New name</th><th>Set</th><th>${esc(ex[0] ? ex[0].n : '')}<br>becomes</th>${ex[1] ? `<th>${esc(ex[1].n)}<br>becomes</th>` : ''}</tr>
           ${rows.map(([pat, set, start, dg, why]) => `<tr><td>${cell(pat)}<div class="muted">${why}</div></td><td>${set}</td>
@@ -18704,7 +18931,7 @@ window.UC_COVER_FONT = [
             <div class="field"><label>Building blocks - tap to add</label><div class="br-chips">${[['[n]', 'number'], ['[name]', 'old name'], ['[date]', 'file date'], ['[folder]', 'folder name']].map(([c, l]) => `<button data-chip="${c}">${c} ${l}</button>`).join('')}</div></div></div>
           <div class="radios"><label class="chk">Start at <input type="text" data-k="start" value="${esc(String(st.start))}" inputmode="numeric" class="br-small"></label>
             <label class="chk">Digits <input type="text" data-k="digits" value="${esc(String(st.digits))}" inputmode="numeric" class="br-small"></label>
-            <label class="chk">Order <select data-k="order"><option value="name" ${st.order === 'name' ? 'selected' : ''}>Name</option><option value="date" ${st.order === 'date' ? 'selected' : ''}>Date (oldest first)</option></select></label>${keep}</div>`
+            <label class="chk">Order <select data-k="order"><option value="name" ${st.order === 'name' ? 'selected' : ''}>Name</option><option value="date" ${st.order === 'date' ? 'selected' : ''}>Date (oldest first)</option></select></label>${nFolders > 1 ? chk('perFolder', 'Start again in each folder') : ''}${keep}</div>`
         : `<div class="radios">${[['lower', 'lower case'], ['upper', 'UPPER CASE'], ['title', 'Title Case'], ['sentence', 'Sentence case']].map(([v, l]) => `<label class="chk"><input type="radio" name="brc" value="${v}" ${st.caseTo === v ? 'checked' : ''}> ${l}</label>`).join('')}</div>
           <div class="radios">${keep}</div>`;
     }
@@ -18716,7 +18943,7 @@ window.UC_COVER_FONT = [
       const ICON = { go: ['✓', 'will be renamed'], same: ['=', 'no change'], off: ['–', 'unticked - left alone'], bad: ['⚠', 'problem'] };
       rowsEl.innerHTML = items.slice(0, lim).map((it, i) => `<div class="br-tr ${it.st}">
           <div><input type="checkbox" data-i="${i}" ${it.on ? 'checked' : ''}></div>
-          <div class="nm">${it.st === 'go' ? it.hiOld : esc(it.n)}</div><div class="ar">→</div>
+          <div class="nm">${it.st === 'go' ? it.hiOld : esc(it.n)}${flat && nFolders > 1 ? `<div class="br-loc">${esc(it.sub || 'this folder')}</div>` : ''}</div><div class="ar">→</div>
           <div class="nm new">${it.st === 'go' || it.st === 'bad' ? it.hiNew : it.st === 'same' ? '<span class="muted">no change</span>' : '<span class="muted">left alone</span>'}${it.st === 'bad' ? `<div class="prob">⚠ ${esc(it.prob)}</div>` : ''}</div>
           <div class="ic" title="${ICON[it.st][1]}">${ICON[it.st][0]}</div></div>`).join('')
         + (items.length > lim ? `<div class="br-tr more"><div></div><div class="muted">…and ${items.length - lim} more (the summary below counts them all)</div></div>` : '');
@@ -18837,7 +19064,7 @@ window.UC_COVER_FONT = [
     /* Rename for real: all or nothing on the server, then reload with the new names ticked */
     async function doRename() {
       if (compute() || items.some(it => it.st === 'bad')) return false;
-      const pairs = items.filter(it => it.st === 'go').map(it => [it.n, it.new]);
+      const pairs = items.filter(it => it.st === 'go').map(it => [key(it.sub, it.n), key(it.sub, it.new)]);
       if (!pairs.length) return false;
       go.disabled = true; go.textContent = `Renaming ${pairs.length}…`;
       let r;
@@ -18855,6 +19082,14 @@ window.UC_COVER_FONT = [
   }
   /* after a batch rename (or its undo): reload the folder with those names ticked */
   async function brReload(p, dir, names) {
+    if (isFlat(p) && p.findInfo.start === dir) {           // Flat view: names are "folder/name" under the flattened folder
+      await flatOpen(p, dir, true);
+      const want = new Set(names.map(n => dir + '/' + n));
+      p.sel.clear(); p.items.forEach((it, i) => { if (!it.up && want.has(it.abs)) p.sel.add(i); });
+      drawRows(p); updateChrome();
+      panes.forEach(q => { if (q !== p && q.mode === 'dir' && names.some(n => parent(dir + '/' + n) === q.path)) refresh(q); });
+      return;
+    }
     if (p.mode !== 'dir' || p.path !== dir) { panes.forEach(q => { if (q.mode === 'dir' && q.path === dir) refresh(q); }); return; }
     await load(p, dir, names[0]);
     const want = new Set(names);
@@ -18943,7 +19178,7 @@ window.UC_COVER_FONT = [
     });
   }
   const ARC_RO = "That's inside an archive, which opens read-only - copy it out first (F5)";
-  const ARC_NO = { rename: ARC_RO, move: "Inside an archive nothing can be moved - copy it out instead (F5)", delete: "Inside an archive nothing can be deleted - it opens read-only", mkdir: ARC_RO, newfile: ARC_RO,
+  const ARC_NO = { flat: 'Flat view works on folders - copy it out of the archive first (F5)', rename: ARC_RO, move: "Inside an archive nothing can be moved - copy it out instead (F5)", delete: "Inside an archive nothing can be deleted - it opens read-only", mkdir: ARC_RO, newfile: ARC_RO,
     perms: ARC_RO, brename: ARC_RO, compress: 'Copy it out of the archive first (F5), then compress it', extract: 'Copy it out of the archive first (F5)', restore: ARC_RO,
     sizes: 'The sizes are shown already - inside an archive every file has its size', find: "Find doesn't look inside archives - go up out of it first", compare: "Compare doesn't work inside archives - copy it out first" };
   /* an archive that needs its password: asked once, kept in memory on the server until the next reboot */
@@ -19185,6 +19420,7 @@ window.UC_COVER_FONT = [
               <label class="chk"><input type="radio" name="ex" value="overwrite" ${SET.practice ? 'disabled' : ''}> Replace</label>
             </div>${SET.practice ? '<div class="muted">Practice mode: files already there are always kept.</div>' : cmpOn ? '<div class="muted">From Compare: "Replace if older" is picked so the newer files you ticked overwrite their older copies.</div>' : ''}</div>
           ${name === 'move' ? '<div class="muted">On the same disk this is an instant rename; across disks it copies, then removes the originals.</div>' : ''}
+          ${isFlat(p) ? flatDupNote(t, name) : ''}
           <div class="muted">A progress window shows it running. You can watch it, or send it to the background and carry on - you'll be told when it's done, even if you close this tab.</div>`,
           [{ label: 'Cancel' }, { label: verb, primary: true, run: async () => {
             const dest = $('.f-dest', dlg).value.trim();
@@ -19199,6 +19435,7 @@ window.UC_COVER_FONT = [
         async function start(dest, ex) {
             const r = await api('job_start', { type: name, sources: t.map(x => x.path), dest, exists: ex });
             p.sel.clear();
+            if (name === 'move' && isFlat(p)) p.findInfo.offer = new Set(p.findInfo.empty);   // afterwards: offer to remove the folders this leaves empty
             if (r.instant) { done(`Moved ${desc}`, r.hist); refreshBoth(); return; }
             openProgress(r.job); return false;     // the progress window replaces this dialog
         }
@@ -19248,15 +19485,21 @@ window.UC_COVER_FONT = [
       }
       case 'find': return findDialog(p);
       case 'compare': return startCompare();
+      case 'flat': {
+        if (isFlat(p)) return load(p, p.findInfo.start);
+        if (p.mode !== 'dir') return toast('Open a folder first', true);
+        if (mus) return toast('Close the music library first', true);
+        return flatOpen(p, p.path);
+      }
       case 'compare_full': return openCompareTree();
       case 'undo': return doUndo();
       case 'history': return openHistory();
       case 'newfile': return newFile(p);
       case 'props': { const it = p.items[p.cursor]; if (!it || it.up) return toast('Put the cursor on a file or folder first', true); return showProps(p, it); }
       case 'brename': {
-        if (p.mode !== 'dir') return toast('Open a folder first', true);
+        if (!listable(p)) return toast('Open a folder first', true);
         if (!p.sel.size) return toast('Tick the files to rename first (Select All ticks everything)', true);
-        if (new Set(t.map(x => parent(x.path))).size > 1) return toast('Batch rename works on one folder at a time - the ticked items are in more than one', true);
+        if (!isFlat(p) && new Set(t.map(x => parent(x.path))).size > 1) return toast('Batch rename works on one folder at a time - the ticked items are in more than one', true);
         return openBatchRename(p, t);
       }
       case 'compress': {
@@ -21989,7 +22232,7 @@ window.UC_COVER_FONT = [
       ['.uc-pane-head, .uc-cols, .uc-pane-foot', 'pane header, column titles, footer'],
       ['.uc-row, .uc-row.cursor, .uc-row.sel', 'file rows, cursor row, ticked rows'],
       ['.col-sel, .col-name, .col-size, .col-date, .col-mode', 'columns'], ['.nm.dir, .nm.link', 'folder and symlink names'],
-      ['.uc-selbar', 'Select / Sort bar'], ['.uc-fkeys, .uc-fk, .uc-fk[data-act="copy"]', 'function-key buttons (by action)'], ['.uc-fk-toggle, .uc-fk[data-more]', 'More toggle and More buttons'], ['.uc-alerts, .uc-alert', 'finished-job alert rows'], ['.uc-arcbar, .uc-arcclose, --arc-bg, --arc-line, --arc-bar-ink', 'inside an archive: the strip under the pane header and the archive in the path bar'], ['--fk-clear', 'space kept free at the right of the button row (default 56px)'],
+      ['.uc-selbar', 'Select / Sort bar'], ['.uc-fkeys, .uc-fk, .uc-fk[data-act="copy"]', 'function-key buttons (by action)'], ['.uc-fk-toggle, .uc-fk[data-more]', 'More toggle and More buttons'], ['.uc-alerts, .uc-alert', 'finished-job alert rows'], ['.uc-arcbar, .uc-arcclose, --arc-bg, --arc-line, --arc-bar-ink', 'inside an archive: the strip under the pane header and the archive in the path bar'], ['--fk-clear', 'space kept free at the right of the button row (default 56px)'], ['--fk-stretch, --fk-track', 'iPad and touch screens: how narrow the bottom-button font is (default 85%) and its letter spacing (default -.02em)'], ['.uc-pane.flat, --flat, --flat-ink, --flat-bg', 'Flat view (Ctrl+B): the pane frame and header colour, its text, and the list background'], ['.col-loc', 'the Location column in Flat view'],
       ['.uc-jobchip, .uc-job, .bar', 'jobs button in the top bar, jobs and progress bars'], ['.uc-dlg, .dlg-head, .dlg-body, .dlg-foot', 'dialogs'],
       ['.vw, .vw-l.hit, textarea.ed', 'viewer, highlighted line, editor'], ['.uc-toast', 'pop-up messages'] ]],
     ['Colour highlighting', [
