@@ -231,11 +231,23 @@ function uc_stream_args(string $p, float $t, array $o): string {
   if ($ad > 0) $af = ' -af ' . escapeshellarg("adelay={$ad}:all=1");
   elseif ($ad < 0) $af = ' -af ' . escapeshellarg('atrim=start=' . sprintf('%.3f', -$ad / 1000) . ',asetpts=PTS-STARTPTS');
   $a = (int)($o['a'] ?? -1);
+  /* Firefox stops reading when it's far enough ahead, and the paused connection is then dropped (it can't
+   * resume a live conversion). So for it the film is read at playing speed, after a 10-second head start,
+   * catching up faster after a slow moment on the disk - it never gets far enough ahead to pause. */
+  if (!empty($o['pace'])) $in .= ' -readrate 1 -readrate_initial_burst 10' . (uc_ff_has('readrate_catchup') ? ' -readrate_catchup 1.5' : '');
   return '-hide_banner -loglevel error -nostdin' . $in . (!empty($o['abs']) ? ' -copyts -start_at_zero' : '') . ' -ss ' . sprintf('%.2f', $t) . ' -i ' . escapeshellarg(uc_direct($p))
     . $vmap . ' -map ' . ($a >= 0 ? "0:$a" : '0:a:0?') . $v . ' -c:a aac -b:a 192k -ac 2' . $af . ' -sn -dn';
 }
+/* does this ffmpeg know an option? (asked once, remembered until ffmpeg changes) */
+function uc_ff_has(string $opt): bool {
+  static $known = null;
+  $ff = uc_ffmpeg(); if (!$ff) return false;
+  $cf = UC_STATE . '/ff-opts-' . md5($ff . @filemtime($ff)) . '.txt';
+  if ($known === null) { $known = @file_get_contents($cf); if ($known === false) { $known = (string)shell_exec(escapeshellarg($ff) . ' -hide_banner -h full 2>/dev/null'); @mkdir(UC_STATE, 0700, true); @file_put_contents($cf, $known); } }
+  return str_contains($known, "-$opt ");
+}
 function uc_stream_opts(array $src): array {
-  return ['a' => (int)($src['a'] ?? -1), 'hevc' => ($src['vc'] ?? '') === 'hevc', 'vt' => !empty($src['vt']), 'h' => (int)($src['h'] ?? 0), 'ad' => max(-3000, min(3000, (int)($src['ad'] ?? 0))), 'sb' => isset($src['sb']) && $src['sb'] !== '' ? (int)$src['sb'] : -1];
+  return ['pace' => !empty($src['pace']), 'a' => (int)($src['a'] ?? -1), 'hevc' => ($src['vc'] ?? '') === 'hevc', 'vt' => !empty($src['vt']), 'h' => (int)($src['h'] ?? 0), 'ad' => max(-3000, min(3000, (int)($src['ad'] ?? 0))), 'sb' => isset($src['sb']) && $src['sb'] !== '' ? (int)$src['sb'] : -1];
 }
 if (($_GET['action'] ?? '') === 'stream') {
   try { $p = uc_arc_real(uc_path((string)($_GET['path'] ?? ''))); } catch (Throwable $e) { http_response_code(403); exit; }
@@ -249,22 +261,37 @@ if (($_GET['action'] ?? '') === 'stream') {
   $cmd = 'exec nice -n 5 ' . escapeshellarg($ff) . ' ' . ($ao
       ? '-hide_banner -loglevel error -nostdin -ss ' . sprintf('%.2f', max(0, (float)($_GET['t'] ?? 0))) . ' -i ' . escapeshellarg(uc_direct($p)) . ' -map ' . ((int)($_GET['a'] ?? -1) >= 0 ? '0:' . (int)$_GET['a'] : '0:a:0') . ' -vn -c:a libmp3lame -b:a 256k -f mp3 pipe:1'
       : uc_stream_args($p, max(0, (float)($_GET['t'] ?? 0)), uc_stream_opts($_GET)) . ' -f mp4 -movflags frag_keyframe+empty_moov+default_base_moof pipe:1');
-  $pr = proc_open($cmd, [1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
+  /* a short log per player (what was asked, what ffmpeg said, why it ended) - shown when a video stops */
+  $lg = UC_STATE . "/vp-$sid.log";
+  if (@filesize($lg) > 20000) @unlink($lg);
+  $say = function (string $l) use ($lg) { @file_put_contents($lg, date('H:i:s') . " $l\n", FILE_APPEND); };
+  $say('start t=' . sprintf('%.1f', (float)($_GET['t'] ?? 0)) . ' range=' . ($_SERVER['HTTP_RANGE'] ?? '-') . ' file=' . basename($p));
+  $pr = proc_open($cmd, [1 => ['pipe', 'w'], 2 => ['file', UC_STATE . "/vp-$sid.err", 'w']], $pipes);
   if (!$pr) { http_response_code(500); exit; }
   $pid = proc_get_status($pr)['pid'];
+  $t0 = microtime(true); $sent = 0; $why = 'ffmpeg finished';
   file_put_contents(UC_STATE . "/vp-$sid.pid", $pid);
   set_time_limit(0); ignore_user_abort(true);
   header('Content-Type: ' . ($ao ? 'audio/mpeg' : 'video/mp4'));
+  header('Accept-Ranges: none');            // a live conversion: browsers mustn't come back for "the rest from byte N"
   header('Cache-Control: no-store');
   header('X-Accel-Buffering: no');          // nginx: pass it on as it comes
   while (ob_get_level()) ob_end_clean();
   while (!feof($pipes[1])) {
     $c = fread($pipes[1], 65536);
-    if ($c === false) break;
+    if ($c === false) { $why = 'read failed'; break; }
     if ($c === '') { usleep(20000); continue; }
-    echo $c; flush();
-    if (connection_aborted()) break;
+    echo $c; flush(); $sent += strlen($c);
+    if (connection_aborted()) { $why = 'the browser closed the connection'; break; }
   }
+  if ($why === 'ffmpeg finished' && !is_dir("/proc/$pid")) {
+    $err = trim((string)@file_get_contents(UC_STATE . "/vp-$sid.err"));
+    if ($err !== '') $why = 'ffmpeg stopped: ' . substr(str_replace("\n", ' | ', $err), -400);
+  }
+  $now = (int)@file_get_contents(UC_STATE . "/vp-$sid.pid");
+  if ($now === 0 && $why === 'ffmpeg finished') $why = 'stopped (player closed, or Stop)';
+  elseif ($now !== $pid && $now !== 0) $why .= ' (a new request for this player replaced it)';
+  $say(sprintf('end after %.1fs, %.1f MB sent - %s', microtime(true) - $t0, $sent / 1048576, $why));
   proc_terminate($pr, 9); @fclose($pipes[1]); proc_close($pr);
   if ((int)@file_get_contents(UC_STATE . "/vp-$sid.pid") === $pid) @unlink(UC_STATE . "/vp-$sid.pid");
   exit;
@@ -605,7 +632,7 @@ try {
   /* Inside an archive (read-only): what only reads gets the file pulled out into RAM; anything that would
    * change something there is refused - here, once, for every action. */
   $ARC_READ = ['peek', 'open_edit', 'media_info', 'hls_start', 'music_probe', 'mus_info', 'tags_read', 'subs_prep', 'archive_list', 'dl_prep'];
-  $ARC_OK = array_merge($ARC_READ, ['list', 'stat', 'watch', 'arc_password', 'job_start', 'durations', 'where', 'stream_stop', 'scan_last', 'scan_status', 'jobs']);
+  $ARC_OK = array_merge($ARC_READ, ['list', 'stat', 'watch', 'arc_password', 'job_start', 'durations', 'where', 'stream_stop', 'stream_note', 'scan_last', 'scan_status', 'jobs']);
   $inArc = function ($v, bool $asFolder) { if (!is_string($v) || $v === '' || $v[0] !== '/') return false; try { $sp = uc_arc_split(uc_path($v)); } catch (Throwable $e) { return false; } return $sp && ($sp[1] !== '' || $asFolder); };
   if (!in_array($action, $ARC_OK, true)) {
     $hit = $inArc($req['path'] ?? null, true) || $inArc($req['dest'] ?? null, true);
@@ -1326,6 +1353,16 @@ try {
       for ($i = 0; $i < 60 && !is_file("$d/index.m3u8"); $i++) usleep(200000);
       if (!is_file("$d/index.m3u8")) { uc_stream_stop($sid); throw new UcError("ffmpeg couldn't start on this video"); }
       uc_json(['ok' => true]);
+    }
+    case 'stream_note': {      // what the browser said when a video stopped, next to what the server saw
+      $sid = preg_replace('/[^a-z0-9]/', '', arg('sid')) ?: 'x';
+      @file_put_contents(UC_STATE . "/vp-$sid.log", date('H:i:s') . ' browser: ' . substr(preg_replace('/[\x00-\x1f]+/', ' ', (string)arg('note')), 0, 600) . "\n", FILE_APPEND);
+      uc_json(['ok' => true]);
+    }
+    case 'stream_log': {
+      $sid = preg_replace('/[^a-z0-9]/', '', arg('sid')) ?: 'x';
+      $l = (string)@file_get_contents(UC_STATE . "/vp-$sid.log");
+      uc_json(['log' => substr($l, -3000), 'err' => substr(trim((string)@file_get_contents(UC_STATE . "/vp-$sid.err")), -1500)]);
     }
     case 'stream_stop': {
       uc_stream_stop(preg_replace('/[^a-z0-9]/', '', arg('sid')) ?: 'x');
@@ -2312,6 +2349,21 @@ try {
       flock($lk, LOCK_UN); fclose($lk);
       uc_json(['ok' => true, 'rules' => $s['brrules']]);
     }
+    /* One choice made around the app (sort, columns, F-key preset…), kept on the flash so every browser gets it */
+    case 'ui_set': {
+      $vals = json_decode((string)arg('vals', '{}'), true);
+      if (!is_array($vals)) throw new UcError('Bad value');
+      $f = dirname(UC_CFG) . '/settings.json';
+      @mkdir(dirname(UC_CFG), 0777, true);
+      $lk = fopen("$f.lock", 'c'); flock($lk, LOCK_EX);
+      $s = is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : [];
+      $ui = is_array($s['ui'] ?? null) ? $s['ui'] : [];
+      foreach ($vals as $k => $v) { if ($v === null) unset($ui[$k]); else $ui[$k] = $v; }
+      $s['ui'] = uc_ui_clean($ui);
+      file_put_contents("$f.tmp", json_encode($s, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)); rename("$f.tmp", $f);
+      flock($lk, LOCK_UN); fclose($lk);
+      uc_json(['ok' => true]);
+    }
     case 'save_settings': {
       $in = arg('settings');
       if (is_string($in)) $in = json_decode($in, true);
@@ -2341,6 +2393,8 @@ try {
         'menu_newtab' => in_array($in['menu_newtab'] ?? '', ['solo', 'unraid'], true) ? $in['menu_newtab'] : '',
         'profiles' => uc_profiles_clean(array_key_exists('profiles', $in) ? $in['profiles'] : uc_settings()['profiles']),
         'brrules' => uc_brrules_clean(array_key_exists('brrules', $in) ? $in['brrules'] : uc_settings()['brrules']),
+        'ui' => uc_settings()['ui'],                              // changed one at a time (ui_set), never from the Settings dialog
+        'start' => uc_start_clean(array_key_exists('start', $in) ? $in['start'] : uc_settings()['start']),
         'palette' => uc_palette_clean($in['palette'] ?? null),
         'mythemes' => array_values(array_filter(array_map(fn($t) => is_array($t) && trim((string)($t['name'] ?? '')) !== '' ? ['name' => mb_substr(trim((string)$t['name']), 0, 40)] + uc_palette_clean($t) : null, is_array($in['mythemes'] ?? null) ? array_slice($in['mythemes'], 0, 30) : []))),
         'vsmooth' => !empty($in['vsmooth']),

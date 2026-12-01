@@ -250,6 +250,22 @@ function uc_pldirs_clean($a): array {
 /* Profiles: a tab's whole set-up saved by name (both panes' folders, which is active, sorting,
  * columns, list or Gallery view, the filter, hidden files) - made in the panes, kept on the server. */
 /* Batch rename's saved rules: a name and the settings of one rule (any of the four kinds) */
+/* Choices made around the app that used to live in each browser - kept here so a browser clean-up,
+ * a new device or another address doesn't reset them. Font size, the button bar and right-click stay per browser. */
+const UC_UI_KEYS = ['fkeys', 'fkmode', 'hidden', 'sort', 'rev', 'cols', 'wrap', 'typeMode', 'recentMins',
+  'sysView', 'dupMode', 'dupKeep', 'galSize', 'gpex', 'mvside', 'avsync'];
+function uc_ui_clean($a): array {
+  $out = [];
+  if (!is_array($a)) return $out;
+  foreach (UC_UI_KEYS as $k) if (array_key_exists($k, $a) && strlen(json_encode($a[$k])) <= 8192) $out[$k] = $a[$k];
+  return $out;
+}
+function uc_start_clean($a): array {
+  $a = is_array($a) ? $a : [];
+  $m = in_array($a['mode'] ?? '', ['dirs', 'profile'], true) ? $a['mode'] : 'last';
+  $d = fn($p) => ($p = trim((string)$p)) !== '' && $p[0] === '/' && !str_contains($p, "\0") ? rtrim($p, '/') ?: '/' : '';
+  return ['mode' => $m, 'left' => $d($a['left'] ?? ''), 'right' => $d($a['right'] ?? ''), 'profile' => mb_substr(trim((string)($a['profile'] ?? '')), 0, 60)];
+}
 function uc_brrules_clean($a) {
   $out = []; $seen = [];
   $t = fn($x, $n = 200) => mb_substr(str_replace("\0", '', (string)$x), 0, $n);
@@ -317,6 +333,8 @@ function uc_settings(): array {
     'menu_show'  => !array_key_exists('menu_show', $s) || !empty($s['menu_show']),
     'profiles'   => uc_profiles_clean($s['profiles'] ?? []),
     'brrules'    => uc_brrules_clean($s['brrules'] ?? []),
+    'ui'         => uc_ui_clean($s['ui'] ?? []),            // choices made around the app (F-key preset, sort, columns…): the same in every browser
+    'start'      => uc_start_clean($s['start'] ?? []),      // where unCommander opens: last folders, two set folders, or a profile
     'menu_newtab' => in_array($s['menu_newtab'] ?? '', ['solo', 'unraid'], true) ? $s['menu_newtab'] : (($s['menu_newtab'] ?? false) === true ? 'solo' : ''),   // the top-menu entry opens unCommander in a new browser tab: '' no, 'solo' on its own, 'unraid' with unRAID's menu   // the entry in unRAID's top menu bar
     'vplay'      => !array_key_exists('vplay', $s) || !empty($s['vplay']),       // Play any video (ffmpeg, fetched the first time a video needs it)
     'vsmooth'    => !array_key_exists('vsmooth', $s) || !empty($s['vsmooth']),   // videos always through ffmpeg (smoother from the array)

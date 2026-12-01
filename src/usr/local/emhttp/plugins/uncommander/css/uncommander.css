@@ -3430,3 +3430,25 @@ html.uc-noselect input, html.uc-noselect textarea, html.uc-noselect #uc .uc-dlg 
   #uc .uc-fk { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-stretch: var(--fk-stretch); letter-spacing: var(--fk-track); }
   #uc .uc-fk .k { letter-spacing: 0; }
 }
+/* Settings > General > When unCommander opens */
+#uc .st-start-dirs { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 8px 26px; }
+#uc .st-start-dirs label { display: flex; align-items: center; gap: 6px; flex: 1 1 220px; min-width: 0; }
+#uc .st-start-dirs input { flex: 1; min-width: 0; }
+#uc .st-start .st-sp { margin-left: 6px; }
+/* the video window: the picture shrinks to fit, so the control bar always shows at the bottom (no scrolling) */
+#uc .uc-dlg.vp-dlg > .dlg-body { max-height: none; overflow: hidden; padding: 10px; }
+#uc .uc-dlg.vp-dlg .vp-host { height: clamp(220px, calc(100vh - 175px), 88vh); min-height: 0; }
+#uc .uc-dlg.vp-dlg .vp-stage { overflow: hidden; }
+/* the speaker in the video / music window's bar: the same volume as the music player */
+#uc .vp-vol { flex: none; display: inline-flex; align-items: center; gap: 2px; }
+#uc .vp-vb { display: grid; place-items: center; }
+#uc .vp-vb svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+#uc .vp-vb svg path:first-child { fill: currentColor; }
+#uc .vp-vb.off { color: #ff8a80 !important; }
+#uc .vp-vb.off + .vp-vr { opacity: .4; }
+#uc .vp-vr { width: 70px; accent-color: var(--accent); }
+/* when a video stops: Try again, and what the server saw */
+#uc .vp-msg .vp-why-row { margin-top: 8px; }
+#uc .vp-msg .vp-why { margin-top: 8px; text-align: left; }
+#uc .vp-msg .vp-why summary { cursor: pointer; color: #cfd8dc; }
+#uc .vp-msg .vp-why pre { max-height: 30vh; overflow: auto; margin: 6px 0 0; padding: 6px 8px; background: rgba(255,255,255,.08); border-radius: 4px; font: calc(11px * var(--fs, 1))/1.45 var(--mono); white-space: pre-wrap; user-select: text; }

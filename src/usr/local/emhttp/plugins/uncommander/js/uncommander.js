@@ -219,10 +219,47 @@
   } catch (e) {}
   const TAB_KEY = /^(?:(?:path|trail|hist|fwd|sel|tree|gal)[01]|active|mus|tabname|profile|profgo)$/;
   const tabKey = (k, id = TAB) => id !== 'main' && TAB_KEY.test(k) ? `uc.t.${id}.${k}` : 'uc.' + k;
+  /* Choices made around the app (F-key preset, sort, columns, show hidden…) live on the server, so every browser
+   * and device gets the same and a browser clean-up can't reset them. The browser keeps a copy as a fallback.
+   * Per browser still: font size, the button bar on/off and the right-click choices (they suit the screen and mouse),
+   * and "where I was" (folders, tabs, player). Same list as UC_UI_KEYS in lib.php. */
+  const UI_KEYS = new Set(['fkeys', 'fkmode', 'hidden', 'sort', 'rev', 'cols', 'wrap', 'typeMode', 'recentMins',
+    'sysView', 'dupMode', 'dupKeep', 'galSize', 'gpex', 'mvside', 'avsync']);
+  const UIV = Object.assign({}, SET.ui && typeof SET.ui === 'object' && !Array.isArray(SET.ui) ? SET.ui : {});
+  let uiPend = {}, uiT = 0;
+  const uiPush = () => { const vals = uiPend; uiPend = {}; if (Object.keys(vals).length) api('ui_set', { vals }).catch(() => {}); };
   const store = {
-    get(k, d) { try { const v = localStorage.getItem(tabKey(k)); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem(tabKey(k), JSON.stringify(v)); } catch (e) {} },
+    get(k, d) {
+      if (UI_KEYS.has(k) && Object.prototype.hasOwnProperty.call(UIV, k)) return UIV[k];
+      try { const v = localStorage.getItem(tabKey(k)); return v === null ? d : JSON.parse(v); } catch (e) { return d; }
+    },
+    set(k, v) {
+      try { localStorage.setItem(tabKey(k), JSON.stringify(v)); } catch (e) {}
+      if (UI_KEYS.has(k) && JSON.stringify(UIV[k]) !== JSON.stringify(v)) { UIV[k] = v; uiPend[k] = v; clearTimeout(uiT); uiT = setTimeout(uiPush, 400); }
+    },
   };
+  /* the first browser opened after the upgrade hands its choices to the server */
+  setTimeout(() => {
+    for (const k of UI_KEYS) if (!Object.prototype.hasOwnProperty.call(UIV, k)) {
+      try { const v = localStorage.getItem('uc.' + k); if (v !== null) { UIV[k] = JSON.parse(v); uiPend[k] = UIV[k]; } } catch (e) {}
+    }
+    uiPush();
+  }, 1500);
+  addEventListener('pagehide', uiPush);
+  /* Settings > General > When unCommander opens: the last folders (as before), two set folders, or a profile.
+   * Once per browser tab: a reload keeps where you were. Tabs inside unCommander (+) start where you are, as before. */
+  (() => {
+    const st = SET.start || {};
+    let fresh = true;
+    try { fresh = !sessionStorage.getItem('uc.opened'); sessionStorage.setItem('uc.opened', '1'); } catch (e) {}
+    if (!fresh || TAB !== 'main' || !st.mode || st.mode === 'last') return;
+    const put = (i, d) => { store.set('path' + i, d); store.set('sel' + i, null); store.set('tree' + i, null); store.set('gal' + i, false); store.set('trail' + i, ''); store.set('hist' + i, []); store.set('fwd' + i, []); };
+    if (st.mode === 'dirs') { [st.left, st.right].forEach((d, i) => d && put(i, d)); store.set('mus', null); store.set('active', 0); return; }
+    const x = (SET.profiles || []).find(q => q.name === st.profile);
+    if (!x) return;
+    x.panes.forEach((q, i) => put(i, q.path));
+    store.set('mus', null); store.set('active', x.active ? 1 : 0); store.set('profgo', x.name); store.set('profile', x.name);
+  })();
 
   /* ---------- API ---------- */
   async function api(action, params = {}, signal) {
@@ -281,10 +318,10 @@
   let sortKey = store.get('sort', 'name'), sortRev = store.get('rev', false);
   let showHidden = store.get('hidden', false);
   let srvSkew = 0;                                  // the server's clock minus this device's (for "changed lately")
-  const recentMins = () => +store.get('recentMins', 0) || 0;          // Settings > General: mark what changed lately (this device)
-  const filterMode = () => store.get('typeMode', 'jump') === 'filter'; // Settings > Keyboard: typing jumps or filters (this device)
+  const recentMins = () => +store.get('recentMins', 0) || 0;          // Settings > General: mark what changed lately
+  const filterMode = () => store.get('typeMode', 'jump') === 'filter'; // Settings > Keyboard: typing jumps or filters
   const rtickOn = () => !!store.get('rtick', false) && !store.get('ctxOff', false);   // Settings > Keyboard: right-click ticks (this device)
-  /* ---------- F-keys: which key does what (Settings > Keyboard, this device) ---------- */
+  /* ---------- F-keys: which key does what (Settings > Keyboard, the same in every browser) ---------- */
   const FK_KEYS = ['F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10'];
   const FK_ACTS = { view: 'View', edit: 'Edit', rename: 'Rename', copy: 'Copy', move: 'Move', mkdir: 'New Folder', delete: 'Delete', find: 'Find', perms: 'Perms',
     props: 'Properties', newfile: 'New File', brename: 'Batch rename', compress: 'Compress', extract: 'Extract', sizes: 'Folder sizes', compare: 'Compare', undo: 'Undo', history: 'History', flat: 'Flat view' };
@@ -2015,8 +2052,8 @@
     if (p.flt && e.key === 'Backspace' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); return setFilter(p, p.flt.slice(0, -1)); }
     /* Ctrl/Alt/Cmd + an F-key belongs to the browser (Ctrl+F5 = reload the page) */
     if (/^F\d+$/.test(e.key) && (e.ctrlKey || e.altKey || e.metaKey)) return;
-    const fk = e.key === 'Delete' ? 'delete' : /^F\d+$/.test(e.key) && !e.shiftKey ? fkMap()[e.key] : null;
-    if (fk) { e.preventDefault(); sound.play('click'); return act(fk); }
+    const fk = e.key === 'Delete' ? 'delete' : /^F\d+$/.test(e.key) && (!e.shiftKey || fkMap()[e.key] === 'delete') ? fkMap()[e.key] : null;
+    if (fk) { e.preventDefault(); sound.play('click'); return act(fk, { forever: fk === 'delete' && e.shiftKey }); }   // Shift+Delete: delete permanently
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); return doUndo(); }
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b') { e.preventDefault(); return act('flat'); }
     /* Copy / Cut / Paste - unless text is selected (then it's the browser's copy) */
@@ -5298,7 +5335,7 @@
       $('.bp-start', bpHost).addEventListener('click', e => { e.stopPropagation(); bpGo(pl.i, true, bpResumeAt()); });
       bpStop = null; bpLoaded = ''; bpInfo = null; bpCount(); musNow(''); npPP(); msState(); setTimeout(bpMarquee, 30);
     } else {
-      mountPlayer(bpHost, p, false, { list: true, autoplay: true, at,
+      mountPlayer(bpHost, p, false, { list: true, autoplay: true, at, noVol: true,
         onInfo: info => { if (bpLoaded !== p) return; bpInfo = info; if (!np.hidden) npNow(); setTimeout(bpMarquee, 30); },
         onPlay: () => { bpFails = 0; npPP(); msState(); },
         onPause: () => { npPP(); msState(); bpSavePos(true); },
@@ -5387,17 +5424,20 @@
 
   /* volume: one level for every player, kept on this device (iPads ignore it - their own buttons decide) */
   let volLevel = store.get('vol', 100), volMute = store.get('volmute', false);
+  /* one volume for every player: the music player's speaker and the one in each video / music window show the same */
   function volApply() {
     $$('audio.vp-v, video.vp-v').forEach(v => { v.volume = Math.max(0, Math.min(1, volLevel / 100)); v.muted = volMute; });
-    const vb = $('.bp-vb', bpEl); if (!vb) return;
-    vb.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z"/>${volMute || !volLevel ? '<path d="M11 6l3.5 4M14.5 6L11 10"/>' : `<path d="M10.8 6.2a2.6 2.6 0 0 1 0 3.6"/>${volLevel > 50 ? '<path d="M12.6 4.4a5.2 5.2 0 0 1 0 7.2"/>' : ''}`}</svg>`;
-    vb.title = volMute ? 'Sound off - click to turn it back on' : `Volume ${Math.round(volLevel)}% - click to mute`;
-    $('.bp-vr', bpEl).value = volLevel;
+    const svg = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z"/>${volMute || !volLevel ? '<path d="M11 6l3.5 4M14.5 6L11 10"/>' : `<path d="M10.8 6.2a2.6 2.6 0 0 1 0 3.6"/>${volLevel > 50 ? '<path d="M12.6 4.4a5.2 5.2 0 0 1 0 7.2"/>' : ''}`}</svg>`;
+    const tip = volMute ? 'Sound off - click to turn it back on' : `Volume ${Math.round(volLevel)}% - click to mute`;
+    $$('.bp-vb, .vp-vb').forEach(vb => { vb.innerHTML = svg; vb.title = tip; vb.classList.toggle('off', volMute || !volLevel); });
+    $$('.bp-vr, .vp-vr').forEach(r => { r.value = volLevel; });
   }
+  function volMuteToggle() { volMute = !volMute; if (!volMute && !volLevel) { volLevel = 60; store.set('vol', volLevel); } store.set('volmute', volMute); volApply(); }
+  function volSet(n) { volLevel = n; volMute = false; store.set('vol', volLevel); store.set('volmute', false); volApply(); }
   {
     if (IS_IOS) $('.bp-vol', bpEl).hidden = true;
-    $('.bp-vb', bpEl).addEventListener('click', e => { e.stopPropagation(); volMute = !volMute; store.set('volmute', volMute); volApply(); });
-    $('.bp-vr', bpEl).addEventListener('input', e => { volLevel = +e.target.value; volMute = false; store.set('vol', volLevel); store.set('volmute', false); volApply(); });
+    $('.bp-vb', bpEl).addEventListener('click', e => { e.stopPropagation(); volMuteToggle(); });
+    $('.bp-vr', bpEl).addEventListener('input', e => volSet(+e.target.value));
     $('.bp-vr', bpEl).addEventListener('keydown', e => e.stopPropagation());
     volApply();
   }
@@ -5423,6 +5463,7 @@
    * converts the sound to AAC while it plays, if ffmpeg is switched on in
    * Settings. The picture is never re-encoded. */
   const SID = Math.random().toString(36).slice(2, 12);
+  const IS_FIREFOX = /Firefox\//.test(navigator.userAgent);
   const OK_AUD = new Set(['aac', 'mp3', 'opus', 'vorbis', 'flac', 'alac', 'pcm_s16le']);
   const OK_VID = new Set(['h264', 'hevc', 'vp9', 'av1', 'vp8']);
   const IS_SAFARI = /^((?!chrome|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent);
@@ -5430,7 +5471,9 @@
     return !!(v.canPlayType(t) || v.canPlayType('video/mp4; codecs="hev1.1.6.L120.90"') || (window.MediaSource && MediaSource.isTypeSupported && MediaSource.isTypeSupported(t))); };
   const fmtT = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
   let playerStop = null;            // one player at a time
-  function killMedia(el) { if (playerStop && el && el.querySelector && el.querySelector('.vp-v')) playerStop(); }
+  /* stop the player only if it's the one in this element (an old preview mustn't stop the video window) */
+  function killMedia(el) { if (playerStop && el && playerStop.host && el.contains(playerStop.host)) playerStop(); }
+  let playerN = 0;
   /* song lengths and tags need ffmpeg too: the first time, it's fetched in the background (once a session asked) */
   let ffAsked = false;
   function ffWant() {
@@ -5455,10 +5498,15 @@
       <div class="vp-bar">${opt.list ? '<button type="button" class="vp-b vp-prev" title="Previous track (↑)">⏮</button>' : ''}<button type="button" class="vp-b vp-play" title="Play / pause (Space)">▶</button>${opt.list ? '<button type="button" class="vp-b vp-next" title="Next track (↓)">⏭</button>' : ''}<span class="vp-t">0:00</span><input type="range" class="vp-seek" min="0" max="1000" value="0" step="1" aria-label="Position"><span class="vp-d">–:––</span>
         <select class="vp-aud" hidden title="Sound track"></select><select class="vp-sub" hidden title="Subtitles"></select>
         <span class="vp-sync" hidden title="If the sound is out of step with the picture"><button type="button" class="vp-b vp-s" data-d="-25" title="Sound earlier (Shift: 250 ms)">−</button><button type="button" class="vp-sv" title="Back to 0"></button><button type="button" class="vp-b vp-s" data-d="25" title="Sound later (Shift: 250 ms)">+</button></span>
-        <span class="vp-mode"></span>${isVideo ? '<button type="button" class="vp-b vp-full" title="Full screen">⛶</button>' : ''}</div></div>`;
+        <span class="vp-mode"></span>${opt.noVol ? '' : `<span class="vp-vol"><button type="button" class="vp-b vp-vb"></button>${IS_IOS ? '' : '<input type="range" class="vp-vr" min="0" max="100" step="1" aria-label="Volume">'}</span>`}${isVideo ? '<button type="button" class="vp-b vp-full" title="Full screen">⛶</button>' : ''}</div></div>`;
+    const vvb = $('.vp-vb', box), vvr = $('.vp-vr', box);
+    if (vvb) vvb.addEventListener('click', e => { e.stopPropagation(); volMuteToggle(); });
+    if (vvr) { vvr.addEventListener('input', () => volSet(+vvr.value)); vvr.addEventListener('keydown', e => e.stopPropagation()); }
     const v = $('.vp-v', box), seek = $('.vp-seek', box), msg = $('.vp-msg', box), aud = $('.vp-aud', box), sub = $('.vp-sub', box), mode = $('.vp-mode', box), pb = $('.vp-play', box), sync = $('.vp-sync', box);
     volApply();
-    const st = { sb: -1, vtNeed: false, mode: 'native', t0: 0, a: -1, dur: 0, info: null, dead: false, drag: false, pausedAt: 0, hevc: false, vt: false, ad: store.get('avsync', 0), cues: null, trk: null };
+    /* each player converts under its own id, so starting one can never cut off another's ffmpeg */
+    const PSID = SID + 'p' + (++playerN);
+    const st = { retries: [], sb: -1, vtNeed: false, mode: 'native', t0: 0, a: -1, dur: 0, info: null, dead: false, drag: false, pausedAt: 0, hevc: false, vt: false, ad: store.get('avsync', 0), cues: null, trk: null };
     const say = (t, off = true) => { msg.hidden = !t; msg.innerHTML = t || ''; if (t && off) $('.vp-bar', box).classList.add('off'); };
     const conv = () => st.mode !== 'native';
     const now = () => (conv() ? st.t0 : 0) + (v.currentTime || 0);
@@ -5476,43 +5524,62 @@
         /* the picture starts at the key frame before 'at': the clock and subtitles count from there */
         try { st.t0 = (await api('kf', { path, t: at.toFixed(2) })).t; } catch (e) { st.t0 = at; }
         if (st.dead) return;
-        const o = { a: st.a, vc: st.hevc && !st.vt ? 'hevc' : '', vt: st.vt ? 1 : '', h: st.info && st.info.video ? st.info.video.h : 0, ad: st.ad, sb: st.sb >= 0 ? st.sb : '' };
+        const o = { pace: IS_FIREFOX ? 1 : '', a: st.a, vc: st.hevc && !st.vt ? 'hevc' : '', vt: st.vt ? 1 : '', h: st.info && st.info.video ? st.info.video.h : 0, ad: st.ad, sb: st.sb >= 0 ? st.sb : '' };
         mode.textContent = 'starting…';
         if (IS_SAFARI) {
-          try { await api('hls_start', Object.assign({ path, t: at.toFixed(2), sid: SID }, o)); } catch (e) { return say(esc(e.message)); }
+          try { await api('hls_start', Object.assign({ path, t: at.toFixed(2), sid: PSID }, o)); } catch (e) { return say(esc(e.message)); }
           if (st.dead) return;
-          v.src = `${API}?action=hls&sid=${SID}&f=index.m3u8&_=${Date.now()}`;
-        } else v.src = `${API}?action=stream&sid=${SID}&t=${at.toFixed(2)}&${new URLSearchParams(o)}${isVideo ? '' : '&ao=1'}&path=${encodeURIComponent(path)}`;
+          v.src = `${API}?action=hls&sid=${PSID}&f=index.m3u8&_=${Date.now()}`;
+        } else v.src = `${API}?action=stream&sid=${PSID}&t=${at.toFixed(2)}&${new URLSearchParams(o)}${isVideo ? '' : '&ao=1'}&path=${encodeURIComponent(path)}`;
         mode.textContent = !isVideo ? 'sound converted' : st.vt ? `picture & sound converted (${{ nvidia: 'NVIDIA', vaapi: 'graphics', cpu: 'CPU' }[SET.vconv] || ''})` : 'through ffmpeg';
         if (play) v.play().catch(() => {});
       }
     }
     /* the progressive stream keeps the film's own times; Safari's pieces start at 0 */
     v.addEventListener('loadeddata', () => placeSubs());
-    playerStop = () => { st.dead = true; try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} if (conv()) api('stream_stop', { sid: SID }).catch(() => {}); playerStop = null; };
+    playerStop = () => { st.dead = true; try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} if (conv()) api('stream_stop', { sid: PSID }).catch(() => {}); playerStop = null; };
+    playerStop.host = box;
     v.addEventListener('timeupdate', () => {
       if (st.drag || st.dead || !box.contains(v)) return;
       const d = dur(); $('.vp-t', box).textContent = fmtT(now()); $('.vp-d', box).textContent = d ? fmtT(d) : '–:––';
       seek.value = d ? Math.round(now() / d * 1000) : 0;
       if (opt.onTime) opt.onTime(now());
     });
-    v.addEventListener('play', () => { pb.textContent = '❚❚'; if (opt.onPlay) opt.onPlay(); });
+    v.addEventListener('play', () => { st.wasPlaying = true; pb.textContent = '❚❚'; if (opt.onPlay) opt.onPlay(); });
     if (opt.list) {
       v.addEventListener('ended', () => { if (!st.dead && opt.next) opt.next(true); });
       $('.vp-prev', box).addEventListener('click', () => opt.prev && opt.prev());
       $('.vp-next', box).addEventListener('click', () => opt.next && opt.next());
     }
-    v.addEventListener('pause', () => { pb.textContent = '▶'; st.pausedAt = Date.now(); if (opt.onPause) opt.onPause(); });
+    v.addEventListener('pause', () => { if (!v.error) st.wasPlaying = false; pb.textContent = '▶'; st.pausedAt = Date.now(); if (opt.onPause) opt.onPause(); });
     v.addEventListener('error', () => {
       if (st.dead || !v.getAttribute('src')) return;
       if (!conv() && st.info && st.info.ff) { st.mode = 'conv'; return start(now()); }
+      /* what the browser says went wrong, into the player's log on the server */
+      if (conv()) { const er = v.error || {}; api('stream_note', { sid: PSID, note: `error ${er.code || '?'} at ${fmtT(now())} (buffered to ${v.buffered.length ? fmtT((conv() ? st.t0 : 0) + v.buffered.end(v.buffered.length - 1)) : '-'}, ${navigator.userAgent.match(/(Firefox|Edg|Chrome|Safari)\/[\d.]+/)?.[0] || ''}): ${er.message || 'no details'}` }).catch(() => {}); }
+      /* the converted stream broke off after it had been playing (dropped connection, ffmpeg stopped):
+       * carry on from where it was - up to 3 times in a minute before giving up */
+      if (conv() && now() > 1) {
+        const t = Date.now(); st.retries = st.retries.filter(x => t - x < 60000);
+        if (st.retries.length < 3) {
+          st.retries.push(t);
+          api('stream_log', { sid: PSID }).then(r => console.info('[unCommander] video stream broke off at ' + fmtT(now()) + ' - carrying on\n' + r.log + (r.err ? '\nffmpeg: ' + r.err : ''))).catch(() => {});
+          return start(now(), !!st.wasPlaying);
+        }
+      }
+      /* what the server saw: shown under the message, so a stop can be explained */
+      if (conv()) api('stream_log', { sid: PSID }).then(r => {
+        if (st.dead || msg.hidden || !(r.log || r.err)) return;
+        msg.insertAdjacentHTML('beforeend', `<div class="vp-why-row"><button type="button" class="uc-btn vp-again">Try again from ${fmtT(now())}</button></div><details class="vp-why"><summary>What happened</summary><pre>${esc((r.log || '') + (r.err ? '\nffmpeg said: ' + r.err : ''))}</pre></details>`);
+        $('.vp-again', msg).addEventListener('click', () => { st.retries = []; say(''); $('.vp-bar', box).classList.remove('off'); start(now(), true); });
+      }).catch(() => {});
       say(st.info && st.info.ff ? `This ${isVideo ? 'video' : 'file'} couldn't be played, even through ffmpeg.`
         : 'This browser can\'t play this file as it is. unCommander is getting ffmpeg (58 MB, once) to convert it while it plays - it opens again by itself when that\'s done.');
       if (opt.onFail) opt.onFail();
     });
     pb.addEventListener('click', () => {
       if (!v.paused) return v.pause();
-      if (conv() && IS_SAFARI && Date.now() - st.pausedAt > 20000) return start(now());   // Safari's old pieces are gone after a long pause
+      if (conv() && (IS_SAFARI || IS_FIREFOX) && Date.now() - st.pausedAt > 20000) return start(now());   // after a long pause the old stream is gone (Safari's pieces; Firefox's dropped connection)
       v.play().catch(() => {});
     });
     if (isVideo) v.addEventListener('click', () => pb.click());
@@ -5673,7 +5740,7 @@
     const resume = bpSuspend();
     openDlg(base(path), `<div class="vp-host"></div>`, [{ label: 'Close', primary: true }], 'full vp-dlg');
     const D = dlg;
-    mountPlayer($('.vp-host', D), path, GAL_VID.test(path));
+    mountPlayer($('.vp-host', D), path, GAL_VID.test(path), { autoplay: true });     // you asked to watch it: it plays
     D.beforeClose = () => { if (playerStop) playerStop(); setTimeout(resume, 50); return true; };
     D.extraKey = e => { if (e.key === ' ') { e.preventDefault(); const b = $('.vp-play', D); if (b) b.click(); } };
   }
@@ -5861,7 +5928,7 @@
   const hlKey = path => { const n = base(path).toLowerCase(); return 'hl.' + (n.includes('.') ? n.split('.').pop() : n); };
   const hlLang = (path, text) => SET.highlight === false ? 'none' : store.get(hlKey(path), null) || getHL().detect(path, text);
   const hlPicker = lang => `<label class="hl-pick" title="Colour highlighting for this kind of file">Colours <select>${getHL().options(lang)}</select></label>`;
-  /* Wrap long lines (viewer and editor, remembered on this device) */
+  /* Wrap long lines (viewer and editor, remembered) */
   const wrapOn = () => store.get('wrap', true) === true;      // on unless turned off: long lines are never cut off at the window's edge
   const wrapBox = () => `<label class="hl-pick wrap-pick" title="Wrap long lines - when off, scroll sideways (scroll bar, or Shift + mouse wheel). Alt+Z switches it."><input type="checkbox" class="wrap-cb"${wrapOn() ? ' checked' : ''}> Wrap</label>`;
   /* Alt+Z (as in VS Code): wrap on / off */
@@ -6828,7 +6895,7 @@
   }
 
   /* ---------- actions ---------- */
-  async function act(name) {
+  async function act(name, how = {}) {
     if (practiceBlocked(name)) return;
     const p = A(), q = B();
     /* inside an archive (read-only): look and copy out, nothing else */
@@ -6844,7 +6911,9 @@
     switch (name) {
       case 'mkdir': {
         if (p.mode !== 'dir') return toast('Open a folder first', true);
-        return openDlg('New folder', `<div class="field"><label>Name</label><input type="text" class="f-name"></div>
+        /* like Total Commander: the name under the cursor is suggested (a file without its extension), all selected - type to replace it */
+        const cu = p.items[p.cursor], sug = !cu || cu.up ? '' : cu.t === 'd' ? cu.n : cu.n.replace(/(.)\.[^.\s]{1,8}$/, '$1');
+        return openDlg('New folder', `<div class="field"><label>Name</label><input type="text" class="f-name" value="${esc(sug)}"></div>
           <div class="muted">In <span class="mono">${esc(p.path)}</span></div>`,
           [{ label: 'Cancel' }, { label: 'Create', primary: true, run: async () => {
             const dir = p.path, r = await api('mkdir', { path: dir, name: $('.f-name', dlg).value });
@@ -6931,14 +7000,17 @@
             else refresh(p);
             if (q.mode === 'dir' && q.path === p.path) refresh(q);
           } }]);
-        const fv = $('.f-forever', dlg);
+        const fv = $('.f-forever', dlg), delBtn = $$('.dlg-foot .uc-btn', dlg).pop();
         if (fv) fv.addEventListener('change', () => {
-          const note = $('.del-note', dlg), btn = $$('.dlg-foot .uc-btn', dlg).pop();
+          const note = $('.del-note', dlg);
           note.className = (fv.checked ? 'warnbox warn' : 'muted') + ' del-note';
           note.innerHTML = fv.checked ? '<b>This cannot be undone.</b> The selected items are deleted for good - they will not go to the trash.' : 'Moves to <span class="mono">.uncommander-trash</span> on the same share or disk — instant, and recoverable until it is purged.';
-          btn.textContent = fv.checked ? 'Delete forever' : 'Delete';
+          delBtn.textContent = fv.checked ? 'Delete forever' : 'Delete';
           $('.dlg-head', dlg).textContent = (fv.checked ? 'Permanently delete ' : 'Delete ') + desc + '?';
         });
+        /* Shift+Delete: the same window, already set to delete permanently - the warning shows, Enter confirms */
+        if (fv && how.forever) { fv.checked = true; fv.dispatchEvent(new Event('change')); }
+        requestAnimationFrame(() => { if (delBtn.isConnected) delBtn.focus(); });   // Enter confirms, Esc cancels - no mouse needed
         return;
       }
       case 'restore': {
@@ -9916,10 +9988,18 @@
         <div class="field"><label>Name in the unRAID menu bar</label>
           <input type="text" class="st-menu" maxlength="30" value="${esc(w.menu_name || 'unCommander')}" placeholder="unCommander"></div>
         <div class="muted">The label of unCommander's entry in the unRAID top menu. Reload the page after saving to see it there. Leave it empty to go back to "unCommander".</div>
+        <div class="st-sub"><b>When unCommander opens</b></div>
+        <div class="st-start">${(() => {
+          const st = w.start || {}, m = st.mode || 'last', profs = (w.profiles || []);
+          return `<label class="st-radio"><input type="radio" name="st-start" value="last" ${m === 'last' ? 'checked' : ''}><span><b>The folders you had open last</b> <span class="muted">· as you left it</span></span></label>
+          <label class="st-radio"><input type="radio" name="st-start" value="dirs" ${m === 'dirs' ? 'checked' : ''}><span><b>These two folders</b> <span class="muted">· folders on a pool (like the cache) keep sleeping array disks asleep</span></span></label>
+          <div class="st-start-dirs"><label>Left <input type="text" class="st-sl mono" spellcheck="false" placeholder="/mnt/cache" value="${esc(st.left || '')}"></label><label>Right <input type="text" class="st-sr mono" spellcheck="false" placeholder="/mnt" value="${esc(st.right || '')}"></label></div>
+          <label class="st-radio"><input type="radio" name="st-start" value="profile" ${m === 'profile' ? 'checked' : ''} ${profs.length ? '' : 'disabled'}><span><b>A profile</b> ${profs.length ? `<select class="st-sp">${profs.map(x => `<option ${x.name === st.profile ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : '<span class="muted">· save one in Profiles first</span>'}</span></label>
+          <div class="muted">Each time unCommander opens in a new browser tab. Reloading the page keeps you where you are.</div>`; })()}</div>
         <label class="st-radio"><input type="checkbox" class="st-fkshow" ${store.get('fkHidden', false) ? '' : 'checked'}><span><b>Show the button bar</b> (F-keys and More)<br>
           <span class="muted">This device. Off: more room for the panes - the F-keys still work from the keyboard, and the <b>Buttons</b> box in the Select row brings the bar back.</span></span></label>
         <div class="st-row st-recent"><b>Mark what changed lately</b> <select class="st-recent-m">${[[0, 'Off'], [5, 'in the last 5 minutes'], [15, 'in the last 15 minutes'], [60, 'in the last hour'], [1440, 'in the last day']].map(([v, l]) => `<option value="${v}" ${recentMins() === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
-          <span class="muted">This device. Files and folders changed in that time get their name in another colour (<span class="mono">--recent</span> in Look &amp; sound's CSS). Folders count when something inside them was added, removed or renamed.</span></div>
+          <span class="muted">Files and folders changed in that time get their name in another colour (<span class="mono">--recent</span> in Look &amp; sound's CSS). Folders count when something inside them was added, removed or renamed.</span></div>
         <label class="st-radio"><input type="checkbox" class="st-tabrow" ${store.get('tabrowAll', false) ? 'checked' : ''}><span><b>Tab row in every unCommander tab and window</b><br>
           <span class="muted">This device. Not only in Application windows: in an ordinary browser tab too, <b>New tab</b> then adds a tab to the row instead of opening a browser tab. The page reloads to switch it.</span></span></label>
       </div>
@@ -9971,7 +10051,7 @@
           <label class="st-radio"><input type="radio" name="st-type" value="jump" ${filterMode() ? '' : 'checked'}><span><b>Jumps to it</b> <span class="muted">- the cursor goes to the first name that matches</span></span></label>
           <label class="st-radio"><input type="radio" name="st-type" value="filter" ${filterMode() ? 'checked' : ''}><span><b>Filters the list</b> <span class="muted">- only the names containing what you typed stay. <kbd>Esc</kbd> or opening another folder shows everything again; <kbd>Backspace</kbd> takes off a letter. Ticked items that get filtered out stay ticked, but actions only touch what you can see.</span></span></label>
         </div>
-        <div class="st-kgrp"><div class="st-kh">Function keys <span class="muted">(this device)</span></div>
+        <div class="st-kgrp"><div class="st-kh">Function keys</div>
           ${Object.entries(FK_PRESETS).map(([k, [n, d]]) => `<label class="st-radio"><input type="radio" name="st-fkp" value="${k}" ${fkSaved().preset === k ? 'checked' : ''}><span><b>${esc(n)}</b> <span class="muted">- ${esc(d)}</span></span></label>`).join('')}
           <label class="st-radio"><input type="radio" name="st-fkp" value="custom" ${fkSaved().preset === 'custom' ? 'checked' : ''}><span><b>My own</b> <span class="muted">- pick what each key does below</span></span></label>
           <div class="st-fkgrid">${FK_KEYS.map(k => `<label class="st-fkk"><kbd>${k}</kbd><select data-fk="${k}"><option value="">(nothing)</option>${Object.entries(FK_ACTS).map(([a, l]) => `<option value="${a}" ${fkMap()[k] === a ? 'selected' : ''}>${esc(FK_LONG[a] || l)}</option>`).join('')}</select></label>`).join('')}</div>
@@ -10254,6 +10334,9 @@
         w.pldirs = $('.st-pldirs', dlg).value.split('\n').map(x => x.trim().replace(/\/+$/, '')).filter(Boolean);
         w.menu_show = $('.st-menushow', dlg).checked;
         w.menu_newtab = ($('input[name=st-newtab]:checked', dlg) || {}).value || '';
+        { const m = ($('input[name=st-start]:checked', dlg) || {}).value || 'last', sp = $('.st-sp', dlg);
+          w.start = { mode: m, left: $('.st-sl', dlg).value.trim(), right: $('.st-sr', dlg).value.trim(), profile: sp ? sp.value : '' };
+          if (m === 'dirs' && !w.start.left && !w.start.right) w.start.mode = 'last'; }
         store.set('ctxOff', !$('.st-ctxmenu', dlg).checked);
         store.set('rtick', $('.st-rtick', dlg).checked);
         store.set('typeMode', ($('input[name=st-type]:checked', dlg) || {}).value === 'filter' ? 'filter' : 'jump');

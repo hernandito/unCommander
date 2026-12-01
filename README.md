@@ -61,6 +61,13 @@ Already using unCommander? This release is packed. Since the first version you'l
 
 ---
 
+## 🆕 New in 2026.12.01
+
+- **Start where you want:** Settings › General › *When unCommander opens* - the last folders, two set folders (on a pool, so sleeping disks stay asleep), or a profile.
+- **Settings that stick:** the F-key layout, sort, columns, show hidden and similar choices are kept on the server - the same in every browser, and not reset by upgrades.
+- **Video:** plays as soon as it opens, fits the window, has its own volume control, and converted videos play smoothly in Firefox.
+- **Keyboard:** Shift+Delete then Enter deletes permanently; Enter confirms any delete. F7 suggests the name under the cursor.
+
 ## 🆕 New in 2026.11.29
 
 - **Flat view (Ctrl+B):** every file in a folder and all the folders inside it, in one list, with a **Location** column showing where each one is. Batch rename them (each stays in its own folder), or move them all into one folder - and remove the folders left empty with one click. The pane changes colour so you always know you're in it.
@@ -84,6 +91,7 @@ Already using unCommander? This release is packed. Since the first version you'l
 
 - 📖 **[User Guide](docs/USER-GUIDE.md)** - every feature, step by step
 - [New in 2026.11](#-new-in-202611---the-biggest-update-yet)
+- [New in 2026.12.01](#-new-in-20261201)
 - [New in 2026.11.29](#-new-in-20261129)
 - [New in 2026.11.14](#-new-in-20261114)
 - [Why unCommander](#-why-uncommander)

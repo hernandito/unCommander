@@ -233,7 +233,8 @@ Make files - or whole folders - appear in a second place without copying them.
 
 - **F8** or **Delete** moves the ticked items to the **trash**: a `.uncommander-trash` folder at the top of their share or disk. Nothing is copied across disks, so it's instant.
 - **Open a trash folder** to see each entry: what it holds, when it was deleted and where from. Tick entries and press **Restore** to put them back where they came from.
-- **Delete for good:** a box in the Delete window skips the trash.
+- **Delete for good:** a box in the Delete window skips the trash. **Shift+Delete** (or Shift+F8 when F8 is Delete) opens the window with it already ticked.
+- In the Delete window, **Enter** confirms and **Esc** cancels.
 - **How long things are kept:** Settings → Safety & trash → *Keep deleted items and History for (days)*, 7 by default. Every day at 4:17 am older items are removed for good. **Empty the trash now** frees the space straight away.
 - The Whole OS view (outside `/mnt` and `/boot`) has no trash: deleting there is for good.
 
@@ -339,10 +340,11 @@ Both run as jobs with a real progress bar.
 
 ## Video player
 
-Plays almost any video in the browser, including on the iPad:
+Plays almost any video in the browser, including on the iPad. Opening a video starts it playing, sized to fit the window with the controls underneath. (Some browsers, Safari especially, may still wait for a tap on Play.)
 - sound and picture are converted on the fly when the browser can't play them, on the CPU or on an NVIDIA or Intel/AMD GPU;
 - **subtitles** inside the file or next to it, including PGS/DVD picture subtitles;
 - pick the **sound track**, and nudge **sound sync**.
+- the **speaker** button and slider in the bar set the volume for every player, the music player included. A red speaker means the sound is off.
 
 ffmpeg is downloaded the first time a video needs it (checked against a known checksum) and kept in uC's folder on the array.
 
@@ -482,7 +484,7 @@ Settings → General:
 
 | Tab | What's there |
 |---|---|
-| **General** | uC in unRAID (menu name, own tab, tab row), folder tree, video and music, tapping rows, when a job finishes, auto-refresh, About |
+| **General** | uC in unRAID (menu name, own tab, tab row), **when unCommander opens** (the last folders, two set folders, or a profile - set folders on a pool keep sleeping disks asleep), folder tree, video and music, tapping rows, when a job finishes, auto-refresh, About |
 | **Shortcuts** | Your favourite folders: add, rename, reorder, remove |
 | **Profiles** | Your saved layouts: rename, reorder, remove |
 | **Look & sound** | Colour themes, text size on this device, your own CSS, highlighting, sounds |
@@ -490,7 +492,7 @@ Settings → General:
 | **Tools** | All the tools, their *Display icon in UI* boxes, and the Radarr, Sonarr and Lidarr connections |
 | **Keyboard** | F-key layout, typing (jump or filter), right mouse button, and every shortcut |
 
-Settings that suit one device - button bar, F-keys, typing, right mouse button, text size - are kept in that browser. Everything else is kept on the server and is the same on every device.
+Settings that suit one screen - text size, the button bar on or off, the right mouse button - are kept in that browser. Everything else, F-keys, typing, sort, columns and show hidden included, is kept on the server: the same in every browser and device, and an upgrade or a browser clean-up doesn't reset it.
 
 ## Keyboard reference
 
@@ -500,7 +502,7 @@ Settings that suit one device - button bar, F-keys, typing, right mouse button, 
 | F3 | Edit | View |
 | F4 | Rename | Edit |
 | F5 / F6 | Copy / Move to the other pane | same |
-| F7 | New folder | same |
+| F7 | New folder - suggests the name under the cursor (a file without its extension), selected so typing replaces it | same |
 | F8 or Delete | Delete | same |
 | F9 | Find | same |
 | F10 | Owner and permissions | same |
