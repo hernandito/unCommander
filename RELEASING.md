@@ -3,7 +3,7 @@
 Every release goes out with:
 
 ```bash
-./release.sh 2026.12.01             # checks, builds, commits, tags, pushes, then waits until GitHub serves it
+./release.sh 2026.12.01             # checks, builds, commits, pushes (and tags), then waits until GitHub serves it
 ./release.sh 2026.12.01 --dry-run   # all the checks and the build, nothing pushed
 ```
 

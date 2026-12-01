@@ -77,10 +77,11 @@ fi
 # 6. commit, tag, push
 git add -A
 git diff --cached --quiet || git commit -q -m "v$V - $(sed -n 2p CHANGES.txt | sed 's/^- //' | cut -c1-120)" ${RELEASE_TRAILERS:+-m "$RELEASE_TRAILERS"}
-git tag -f "v$V" >/dev/null
 git -c push.negotiate=true push -q origin HEAD:main
-git push -q -f origin "v$V"
-ok "pushed main and tag v$V"
+ok "pushed main"
+# the tag is only a bookmark (nothing downloads by it), so a refused tag push doesn't stop the release
+git tag -f "v$V" >/dev/null
+if git push -q -f origin "v$V" 2>/dev/null; then ok "pushed tag v$V"; else echo "! tag v$V not pushed (not needed for updates)"; fi
 
 # 7. wait until GitHub serves exactly this plg (its cache can lag a few minutes)
 for i in $(seq 1 60); do
