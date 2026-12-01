@@ -345,6 +345,7 @@ Plays almost any video in the browser, including on the iPad. Opening a video st
 - **subtitles** inside the file or next to it, including PGS/DVD picture subtitles;
 - pick the **sound track**, and nudge **sound sync**.
 - the **speaker** button and slider in the bar set the volume for every player, the music player included. A red speaker means the sound is off.
+- **Keys in the video window:** ← → jump 10 seconds (Shift: 1 minute), ↑ ↓ volume, Space play/pause, M mute, F full screen. Quick presses add up to one jump. In a converted video, a jump to a part already loaded is instant; further away, the conversion restarts there in about a second.
 
 ffmpeg is downloaded the first time a video needs it (checked against a known checksum) and kept in uC's folder on the array.
 

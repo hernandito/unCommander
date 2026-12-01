@@ -2042,6 +2042,7 @@
   root.addEventListener('keydown', e => {
     if (!modal.hidden) {
       if (e.key === 'Escape' && !dlg.sticky) closeDlg();
+      else if (dlg.extraKey && !dlg.contains(e.target)) dlg.extraKey(e);   // focus slipped out of the window: its keys still work
       return;
     }
     if (!tmodal.hidden) return;
@@ -2097,7 +2098,13 @@
     if (e.key === 'a' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); return selectCmd('all'); }
     if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); typeAhead(e.key); }
   });
-  root.addEventListener('mousedown', e => { if (!e.target.closest('input, select, textarea, button, .uc-trail')) setTimeout(() => root.focus({ preventScroll: true }), 0); });
+  root.addEventListener('mousedown', e => {
+    if (e.target.closest('input, select, textarea, button, .uc-trail')) return;
+    /* a click inside an open window (the video, say) keeps the keys with that window */
+    const d = !modal.hidden && e.target.closest('.uc-dlg');
+    if (d && !d.hasAttribute('tabindex')) d.tabIndex = -1;
+    setTimeout(() => (d || root).focus({ preventScroll: true }), 0);
+  });
 
   /* ---------- top controls ---------- */
   $('.uc-swap').addEventListener('click', () => { const a = panes[0].path, b = panes[1].path; load(panes[0], b); load(panes[1], a); });
@@ -2227,8 +2234,8 @@
      * not by tapping outside or pressing Esc, so work in them isn't lost by accident */
     D.sticky = D.classList.contains('sticky');
     const canPark = D === tdlg;
-    D.innerHTML = `<div class="dlg-head">${esc(title)}${canPark ? '<button class="dlg-min" title="Tuck it away - it keeps its results; tap its button at the top to bring it back" aria-label="Minimize">—</button>' : ''}${D.sticky ? '<button class="dlg-x" title="Close" aria-label="Close">✕</button>' : ''}</div><div class="dlg-body">${body}</div><div class="dlg-foot"></div>`;
-    if (D.sticky) $('.dlg-x', D).addEventListener('click', close);
+    D.innerHTML = `<div class="dlg-head">${esc(title)}${canPark ? '<button class="dlg-min" title="Tuck it away - it keeps its results; tap its button at the top to bring it back" aria-label="Minimize">—</button>' : ''}${D.sticky || D.classList.contains('with-x') ? '<button class="dlg-x" title="Close" aria-label="Close">✕</button>' : ''}</div><div class="dlg-body">${body}</div><div class="dlg-foot"></div>`;
+    if ($('.dlg-x', D)) $('.dlg-x', D).addEventListener('click', close);   // sticky windows, and ones that ask for it (with-x: the video window)
     if (canPark) $('.dlg-min', D).addEventListener('click', () => parkTool());
     const foot = $('.dlg-foot', D);
     for (const b of buttons) {
@@ -5502,6 +5509,7 @@
     const vvb = $('.vp-vb', box), vvr = $('.vp-vr', box);
     if (vvb) vvb.addEventListener('click', e => { e.stopPropagation(); volMuteToggle(); });
     if (vvr) { vvr.addEventListener('input', () => volSet(+vvr.value)); vvr.addEventListener('keydown', e => e.stopPropagation()); }
+    const full = $('.vp-full', box);
     const v = $('.vp-v', box), seek = $('.vp-seek', box), msg = $('.vp-msg', box), aud = $('.vp-aud', box), sub = $('.vp-sub', box), mode = $('.vp-mode', box), pb = $('.vp-play', box), sync = $('.vp-sync', box);
     volApply();
     /* each player converts under its own id, so starting one can never cut off another's ffmpeg */
@@ -5584,7 +5592,45 @@
     });
     if (isVideo) v.addEventListener('click', () => pb.click());
     seek.addEventListener('input', () => { st.drag = true; $('.vp-t', box).textContent = fmtT(seek.value / 1000 * dur()); });
-    seek.addEventListener('change', () => { st.drag = false; const at = seek.value / 1000 * dur(); if (!conv()) { try { v.currentTime = at; } catch (e) {} } else start(at); });
+    /* in a converted video, a spot that's already loaded is reached at once; anywhere else restarts ffmpeg there */
+    const loaded = rel => { const has = r => { for (let i = 0; i < r.length; i++) if (rel >= r.start(i) && rel <= r.end(i) - .5) return true; return false; }; return rel >= 0 && has(v.buffered) && has(v.seekable); };
+    const goTo = (at, play) => {
+      if (!conv()) { try { v.currentTime = at; } catch (e) {} return; }
+      if (loaded(at - st.t0)) { try { v.currentTime = at - st.t0; return; } catch (e) {} }
+      start(at, play);
+    };
+    seek.addEventListener('change', () => { st.drag = false; goTo(seek.value / 1000 * dur(), !v.paused); });
+    /* keys in the video window: ← → 10 s (Shift: 1 min), ↑ ↓ volume, Space play/pause, M mute, F full screen.
+     * Quick presses add up to one jump, so a converted video restarts only once. */
+    $('.vp-stage', box).insertAdjacentHTML('beforeend', '<div class="vp-osd" hidden></div>');
+    const osd = $('.vp-osd', box);
+    const flash = t => { osd.textContent = t; osd.hidden = false; clearTimeout(osd.tm); osd.tm = setTimeout(() => { osd.hidden = true; }, 900); };
+    let jumpAt = null, jumpT = 0;
+    const jump = d => {
+      if (!dur() && !conv()) return;
+      const base = jumpAt != null ? jumpAt : now();
+      jumpAt = Math.max(0, dur() ? Math.min(dur() - 1, base + d) : base + d);
+      const delta = Math.round(jumpAt - now());
+      flash(`${delta < 0 ? '◀◀ ' : '▶▶ '}${fmtT(jumpAt)}  (${delta < 0 ? '−' : '+'}${Math.abs(delta) >= 60 ? fmtT(Math.abs(delta)) : Math.abs(delta) + ' s'})`);
+      if (!conv()) { goTo(jumpAt); jumpAt = null; return; }
+      $('.vp-t', box).textContent = fmtT(jumpAt); if (dur()) seek.value = jumpAt / dur() * 1000;
+      clearTimeout(jumpT); jumpT = setTimeout(() => { const at = jumpAt; jumpAt = null; goTo(at, !v.paused || !!st.wasPlaying); }, 400);
+    };
+    box.vpKey = e => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input, select, textarea')) return false;
+      const k = e.key;
+      if (k === ' ') pb.click();
+      else if (k === 'ArrowLeft' || k === 'ArrowRight') { if (!isVideo && !dur()) return false; jump((k === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 60 : 10)); }
+      else if ((k === 'ArrowUp' || k === 'ArrowDown') && !opt.noVol) {
+        if (k === 'ArrowUp') { if (volMute) volMuteToggle(); else volSet(Math.min(100, volLevel + 5)); }
+        else if (!volMute) volSet(Math.max(0, volLevel - 5));
+        flash(volMute || !volLevel ? 'Sound off' : `Volume ${Math.round(volLevel)}%`);
+      }
+      else if (k === 'm' || k === 'M') { if (opt.noVol) return false; volMuteToggle(); flash(volMute ? 'Sound off' : `Volume ${Math.round(volLevel)}%`); }
+      else if ((k === 'f' || k === 'F') && full) full.click();
+      else return false;
+      e.preventDefault(); return true;
+    };
     aud.addEventListener('change', () => { st.a = +aud.value; const t = now(); st.mode = 'conv'; start(t); });
     let syncT = 0;
     sync.addEventListener('click', e => {
@@ -5594,7 +5640,6 @@
       clearTimeout(syncT); syncT = setTimeout(() => start(now()), 600);      // several taps, one restart
     });
     syncLabel();
-    const full = $('.vp-full', box);
     if (full) full.addEventListener('click', () => { const s = $('.vp', box); if (s.requestFullscreen) s.requestFullscreen().catch(() => v.webkitEnterFullscreen && v.webkitEnterFullscreen()); else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); });
 
     /* subtitles: WebVTT text from the server, shown by the browser */
@@ -5738,11 +5783,11 @@
   function openPlayer(path) {
     if (!GAL_VID.test(path) && GAL_AUD.test(path)) return openMusic(path);
     const resume = bpSuspend();
-    openDlg(base(path), `<div class="vp-host"></div>`, [{ label: 'Close', primary: true }], 'full vp-dlg');
+    openDlg(base(path), `<div class="vp-host"></div>`, [{ label: 'Close', primary: true }], 'full vp-dlg with-x');
     const D = dlg;
     mountPlayer($('.vp-host', D), path, GAL_VID.test(path), { autoplay: true });     // you asked to watch it: it plays
     D.beforeClose = () => { if (playerStop) playerStop(); setTimeout(resume, 50); return true; };
-    D.extraKey = e => { if (e.key === ' ') { e.preventDefault(); const b = $('.vp-play', D); if (b) b.click(); } };
+    D.extraKey = e => { const h = $('.vp-host', D); if (h && h.vpKey) h.vpKey(e); };   // ← → jump, ↑ ↓ volume, Space, M, F
   }
 
   /* Convert HEIC photos to JPG: each gets a .jpg next to it (never overwriting),

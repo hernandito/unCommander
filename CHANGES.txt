@@ -1,3 +1,7 @@
+###2026.12.02
+- Video window: a ✕ at the top right closes it (the Close button stays)
+- Video window keys: ← → jump 10 seconds (Shift: 1 minute), ↑ ↓ volume, Space play/pause, M mute, F full screen. In converted videos a jump to a part already loaded is instant, and quick presses add up to one jump
+
 ###2026.12.01
 - Settings > General > When unCommander opens: the folders you had open last, two set folders, or a profile. Set folders on a pool keep sleeping array disks asleep
 - F-key layout, typing, sort, columns, show hidden and similar choices are now kept on the server: the same in every browser, and not reset by upgrades or browser clean-ups. Text size, the button bar and right-click stay per browser

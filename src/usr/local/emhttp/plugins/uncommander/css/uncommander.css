@@ -3452,3 +3452,6 @@ html.uc-noselect input, html.uc-noselect textarea, html.uc-noselect #uc .uc-dlg 
 #uc .vp-msg .vp-why { margin-top: 8px; text-align: left; }
 #uc .vp-msg .vp-why summary { cursor: pointer; color: #cfd8dc; }
 #uc .vp-msg .vp-why pre { max-height: 30vh; overflow: auto; margin: 6px 0 0; padding: 6px 8px; background: rgba(255,255,255,.08); border-radius: 4px; font: calc(11px * var(--fs, 1))/1.45 var(--mono); white-space: pre-wrap; user-select: text; }
+/* video window keys: a short note over the picture (jump target, volume) */
+#uc .vp-osd { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 6px; background: rgba(0,0,0,.72); color: #fff; font: 600 calc(14px * var(--fs, 1))/1.3 var(--sans); white-space: nowrap; pointer-events: none; z-index: 3; }
+#uc .vp-osd[hidden] { display: none; }
