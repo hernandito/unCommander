@@ -39,7 +39,7 @@ Developed with assistance from Claude AI.
 
 **Ready to try it?** Open the **Apps** tab in unRAID and search for **unCommander**. ([Install details](#-install))
 
-📖 **Want every detail?** The **[User Guide](docs/USER-GUIDE.md)** explains every feature, step by step.
+📖 **Want every detail?** The **[User Guide](docs/USER-GUIDE.md)** explains every feature, step by step.  
 
 ---
 
