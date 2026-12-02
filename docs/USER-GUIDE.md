@@ -35,6 +35,9 @@ Everything unCommander (uC) can do, and how to do it. New here? The [README](../
 - [Folder sizes](#folder-sizes)
 - [Owner and permissions, Fix access](#owner-and-permissions-fix-access)
 - [Find](#find)
+- [Compare two files](#compare-two-files)
+- [Quick view](#quick-view)
+- [Ticking files like this one](#ticking-files-like-this-one)
 - [Flat view: every file in one list](#flat-view-every-file-in-one-list)
 
 **Looking at things**
@@ -276,7 +279,7 @@ Make files - or whole folders - appear in a second place without copying them.
 - A **locked archive** asks for its password once. It's kept in the server's memory only, never on the flash drive, until the next reboot.
 - An archive inside an archive opens once you've copied it out. Files over 2 GB need copying out before they play.
 
-**Compress** packs the ticked items into a .zip or .tar.gz, in this folder or the other pane. Photos and videos are stored rather than squeezed by default, and you can have the originals moved to the trash afterwards.
+**Compress** (in the More row - the same button reads **Extract** when the item under the cursor, or the one ticked, is an archive) packs the ticked items into a .zip or .tar.gz, in this folder or the other pane. Photos and videos are stored rather than squeezed by default, and you can have the originals moved to the trash afterwards.
 
 **Extract** unpacks the archive under the cursor - .zip, .rar (including RAR5), .7z, .tar.* and more - into a new folder named after it, here or in the other pane. Existing files are skipped unless you choose Replace, and you can have the archive (every part of a multi-part one) moved to the trash afterwards.
 
@@ -298,6 +301,25 @@ Both run as jobs with a real progress bar.
 - search **by name** (patterns like `*.mkv` work), and optionally **by content**;
 - start from the current folder or anywhere;
 - results list in the window; **Go to file**, **View** (opens at the matching line, highlighted), **Edit**, or **List in pane** to work with them like a normal folder.
+
+## Compare two files
+
+Tick two files - both in one pane, or one in each - then press **Compare files** in the More row, or right-click → **Compare these two files**. The left pane's file goes on the left. (**Compare** in the More row still compares the two folders.)
+
+- Lines that differ are highlighted, with the changed words darker. A line that's only on one side leaves a striped gap opposite, so the two stay level.
+- **Both sides are editors** - click and type. A side you've changed shows **● edited**; **Save left** / **Save right** (or **Ctrl+S** in the side you're typing in) save it. If the file changed on disk meanwhile, you're asked before it's overwritten.
+- The **→ / ←** arrows in the middle copy that change to the other side. **Undo** takes back the last change.
+- **N / P** (or Previous / Next) jump between differences. **Ignore spaces** and **Ignore case** compare more loosely. **Swap sides** puts the right file on the left.
+- **Search** looks through both files: **Enter** / **Shift+Enter** (or **F3** / **Shift+F3**) for the next / previous match. **Ctrl+F** jumps to the search box.
+- Closing with unsaved changes asks first: save and close, close without saving, or keep editing.
+
+## Quick view
+
+**Ctrl+Q** (or right-click an empty spot in the pane → **Quick view**) turns the other pane into a live preview of whatever is under the cursor: a picture with its details, a video ready to play, the start of a text file, a folder's pictures and counts. Move the cursor and it follows. **Ctrl+Q** again, **Esc** or **✕ Close quick view** gives the pane its folder back, just as it was. On a Linux desktop, where Ctrl+Q closes Firefox, put **Quick view** on an F-key in Settings › Keyboard.
+
+## Ticking files like this one
+
+**Alt+=** (or **Alt** + numpad **+**, or right-click a file → **Tick all .mkv files**) ticks every file in the list with the same extension as the one under the cursor.
 
 ## Flat view: every file in one list
 
@@ -518,6 +540,8 @@ Settings that suit one screen - text size, the button bar on or off, the right m
 | Ctrl+C / X / V | Copy, Cut, Paste |
 | Ctrl+Z | Undo |
 | Ctrl+B | Flat view on / off |
+| Ctrl+Q | Quick view on / off |
+| Alt+= | Tick every file of the same kind as the one under the cursor |
 | Menu key, Shift+F10 | The right-click menu |
 | Alt+Z | Word wrap in View / Edit |
 | Esc | Clear the filter, close a window |

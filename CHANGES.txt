@@ -1,3 +1,12 @@
+###2026.12.03
+- Compare files: tick two text files (in one pane or one in each), then Compare files in the More row or right-click. Side by side with the differences highlighted (the changed words darker), and both sides editable - copy a change across with the arrows, Undo, Save left / Save right, search in both files
+- Quick view (Ctrl+Q, or right-click the pane): the other pane previews whatever is under the cursor - pictures, video, text, folders. Ctrl+Q again, Esc or ✕ closes it
+- Tick files like this one: Alt+= (or Alt+numpad +, or right-click a file) ticks every file with the same extension
+- Buttons whose action can't run on what's under the cursor or ticked are greyed out, and the tooltip says why
+- More row tidied: Compress and Extract are one button that reads Extract on an archive, Properties moved to the top bar (ⓘ), and the More row lines up with the F-keys. On narrow screens (iPad) it leaves out its icons so every label fits
+- Compress and Extract windows: option labels in plain dark text
+- Settings > Keyboard lists the newer keys: Shift+Delete, Ctrl+B, Ctrl+Q, Alt+= and the video window keys
+
 ###2026.12.02
 - Video window: a ✕ at the top right closes it (the Close button stays)
 - Video window keys: ← → jump 10 seconds (Shift: 1 minute), ↑ ↓ volume, Space play/pause, M mute, F full screen. In converted videos a jump to a part already loaded is instant, and quick presses add up to one jump

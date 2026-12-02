@@ -61,6 +61,16 @@ Already using unCommander? This release is packed. Since the first version you'l
 
 ---
 
+## 🆕 New in 2026.12.03
+
+- **Compare files:** tick two text files - in one pane or one in each - and press **Compare files** (More row) or right-click. Side by side with the differences highlighted, and **both sides editable**: type in either one, copy a change across with the arrows, save each side. Search looks through both files.
+- **Quick view (Ctrl+Q):** the other pane becomes a live preview of whatever is under the cursor - pictures, video, text, folders. Ctrl+Q again or Esc closes it.
+- **Tick files like this one (Alt+=):** ticks every file with the same extension as the one under the cursor - also on the right-click menu.
+- **Greyed-out buttons:** a button whose action can't run on what's under the cursor or ticked is greyed out, and its tooltip says why.
+- **Tidier button rows:** Compress and Extract are one button that reads Extract on an archive, Properties moved to the top bar (ⓘ), and the More row lines up with the F-keys. On an iPad the More row drops its icons so every label fits.
+- **Video window (2026.12.02):** ← → jump 10 seconds (Shift: 1 minute), ↑ ↓ volume, Space, M mute, F full screen, and a ✕ to close it.
+- **Settings > Keyboard** lists all the newer keys.
+
 ## 🆕 New in 2026.12.01
 
 - **Start where you want:** Settings › General › *When unCommander opens* - the last folders, two set folders (on a pool, so sleeping disks stay asleep), or a profile.
@@ -91,6 +101,7 @@ Already using unCommander? This release is packed. Since the first version you'l
 
 - 📖 **[User Guide](docs/USER-GUIDE.md)** - every feature, step by step
 - [New in 2026.11](#-new-in-202611---the-biggest-update-yet)
+- [New in 2026.12.03](#-new-in-20261203)
 - [New in 2026.12.01](#-new-in-20261201)
 - [New in 2026.11.29](#-new-in-20261129)
 - [New in 2026.11.14](#-new-in-20261114)

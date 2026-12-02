@@ -1,13 +1,22 @@
 <?xml version='1.0' standalone='yes'?>
 <!DOCTYPE PLUGIN [
 <!ENTITY name    "uncommander">
-<!ENTITY version "2026.12.02">
+<!ENTITY version "2026.12.03">
 <!ENTITY plugdir "/usr/local/emhttp/plugins/uncommander">
 <!ENTITY cfgdir  "/boot/config/plugins/uncommander">
 ]>
 <PLUGIN name="&name;" author="hernandito" version="&version;" pluginURL="https://raw.githubusercontent.com/hernandito/unCommander/main/uncommander.plg" min="6.12.0" icon="uncommander.png" launch="UnCommander" support="https://forums.unraid.net/topic/200949-plugin-uncommander-%E2%AD%90-a-powerful-two-pane-file-manager/">
 
 <CHANGES>
+###2026.12.03
+- Compare files: tick two text files (in one pane or one in each), then Compare files in the More row or right-click. Side by side with the differences highlighted (the changed words darker), and both sides editable - copy a change across with the arrows, Undo, Save left / Save right, search in both files
+- Quick view (Ctrl+Q, or right-click the pane): the other pane previews whatever is under the cursor - pictures, video, text, folders. Ctrl+Q again, Esc or ✕ closes it
+- Tick files like this one: Alt+= (or Alt+numpad +, or right-click a file) ticks every file with the same extension
+- Buttons whose action can't run on what's under the cursor or ticked are greyed out, and the tooltip says why
+- More row tidied: Compress and Extract are one button that reads Extract on an archive, Properties moved to the top bar (ⓘ), and the More row lines up with the F-keys. On narrow screens (iPad) it leaves out its icons so every label fits
+- Compress and Extract windows: option labels in plain dark text
+- Settings &gt; Keyboard lists the newer keys: Shift+Delete, Ctrl+B, Ctrl+Q, Alt+= and the video window keys
+
 ###2026.12.02
 - Video window: a ✕ at the top right closes it (the Close button stays)
 - Video window keys: ← → jump 10 seconds (Shift: 1 minute), ↑ ↓ volume, Space play/pause, M mute, F full screen. In converted videos a jump to a part already loaded is instant, and quick presses add up to one jump
@@ -3628,6 +3637,61 @@ html.uc-noselect input, html.uc-noselect textarea, html.uc-noselect #uc .uc-dlg 
 /* video window keys: a short note over the picture (jump target, volume) */
 #uc .vp-osd { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 6px; background: rgba(0,0,0,.72); color: #fff; font: 600 calc(14px * var(--fs, 1))/1.3 var(--sans); white-space: nowrap; pointer-events: none; z-index: 3; }
 #uc .vp-osd[hidden] { display: none; }
+
+/* ---------- Compare two files (and edit them) ---------- */
+#uc { --fc-chg: #fff4d6; --fc-chg-w: #f3d382; --fc-add: #e3f5e6; --fc-del: #fde7e5; --fc-hit: #ffe36e; --fc-hit-cur: #ff9f1c; }
+#uc.uc-dark { --fc-chg: #3d3519; --fc-chg-w: #6b5a1c; --fc-add: #1d3a24; --fc-del: #43201d; --fc-hit: #7a6a12; --fc-hit-cur: #b56a00; }
+#uc .uc-dlg.fc-dlg > .dlg-body { display: flex; flex-direction: column; height: calc(100vh - 160px); max-height: none; overflow: hidden; padding: 0; }
+#uc .fc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 12px; border-bottom: 1px solid var(--line-soft); }
+#uc .fc-bar .chk { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+#uc .fc-count { padding: 3px 10px; border-radius: 20px; background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: .92em; white-space: nowrap; }
+#uc .fc-count.same { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+#uc .fc-find { display: inline-flex; align-items: center; gap: 3px; }
+#uc .fc-find .fc-q { width: 190px; }
+#uc .fc-find .uc-btn { padding-left: 8px; padding-right: 8px; }
+#uc .fc-qc { margin-left: 4px; white-space: nowrap; font-size: .92em; }
+#uc .fc-sp { flex: 1; }
+#uc .fc-heads, #uc .fc-grid { display: grid; grid-template-columns: 46px minmax(0,1fr) 54px 46px minmax(0,1fr); }
+#uc .fc-heads { grid-template-columns: minmax(0,1fr) 54px minmax(0,1fr); background: var(--surface-2); border-bottom: 1px solid var(--line); }
+#uc .fc-ph { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 10px; font: 600 calc(12px * var(--fs, 1))/1.3 var(--mono); }
+#uc .fc-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+#uc .fc-tag { flex: none; padding: 2px 6px; border-radius: 3px; background: var(--accent); color: var(--accent-ink); font: 700 calc(10px * var(--fs, 1))/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+#uc .fc-tag.r { background: var(--muted); }
+#uc .fc-dirty { flex: none; margin-left: auto; color: var(--warn); font: 600 calc(11px * var(--fs, 1))/1 var(--sans); }
+#uc .fc-ro { flex: none; margin-left: auto; color: var(--muted); font: 500 calc(11px * var(--fs, 1))/1 var(--sans); }
+#uc .fc-gh { border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+#uc .fc-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+#uc .fc-grid { min-height: 100%; font: calc(12.5px * var(--fs, 1))/21px var(--mono); }
+#uc .fc-num { color: var(--muted); text-align: right; background: var(--surface-2); border-right: 1px solid var(--line-soft); user-select: none; font-size: .9em; }
+#uc .fc-num > div { height: 21px; padding-right: 8px; }
+#uc .fc-col { min-width: 0; overflow-x: auto; overflow-y: hidden; }
+#uc .fc-ed { min-width: max-content; min-height: 100%; outline: none; white-space: pre; tab-size: 4; padding-bottom: 6px; }
+#uc .fc-ed .fl { height: 21px; padding: 0 10px; white-space: pre; }
+#uc .fc-ed .fl.c, #uc .fc-num .c { background: var(--fc-chg); }
+#uc .fc-ed .fl.a, #uc .fc-num .a { background: var(--fc-add); }
+#uc .fc-ed .fl.d, #uc .fc-num .d { background: var(--fc-del); }
+#uc .fc-ed .fl.gap { background: repeating-linear-gradient(135deg, var(--surface-2) 0 6px, var(--surface-3) 6px 12px); user-select: none; }
+#uc .fc-ed .fl.on { box-shadow: inset 3px 0 0 var(--accent); }
+#uc .fc-ed .fw { background: var(--fc-chg-w); border-radius: 2px; }
+#uc .fc-ed .fm { background: var(--fc-hit); border-radius: 2px; }
+#uc .fc-ed .fm.cur { background: var(--fc-hit-cur); color: #000; }
+#uc .fc-ed:focus { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }
+#uc .fc-gut { position: relative; background: var(--surface-2); border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+#uc .fc-arr { position: absolute; left: 0; right: 0; display: flex; justify-content: center; gap: 3px; }
+#uc .fc-arr button { width: 21px; height: 20px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--accent); font: 600 12px/1 var(--sans); cursor: pointer; }
+#uc .fc-arr button:hover { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+#uc .fc-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--warn) 12%, var(--surface)); }
+#uc .fc-ask > span { flex: 1 1 260px; }
+#uc .fc-ask[hidden] { display: none; }
+#uc .fc-help { padding: 6px 12px; border-top: 1px solid var(--line-soft); font-size: .9em; }
+/* narrow screens (iPad and the like): the More row drops its icons, so labels like "Batch rename" fit */
+@media (max-width: 1280px) { #uc .uc-fk[data-more] .ic { display: none; } }
+/* a button whose action can't run on what's under the cursor or ticked: greyed out (the tooltip says why) */
+#uc .uc-fk:disabled, #uc .uc-toolbtn:disabled { opacity: .38; cursor: default; pointer-events: auto; }
+#uc .uc-fk:disabled:hover, #uc .uc-toolbtn:disabled:hover { background: var(--surface); border-color: var(--line); }
+/* Compress and Extract: option labels in plain dark text (only the ticked box or radio shows the accent) */
+#uc .uc-dlg.cz-dlg .chk, #uc .uc-dlg.ex-dlg .chk { color: var(--ink); }
+#uc .uc-dlg.cz-dlg .chk b.mono, #uc .uc-dlg.ex-dlg .chk b.mono { color: var(--ink); }
 ]]></INLINE>
 </FILE>
 <FILE Name="/usr/local/emhttp/plugins/uncommander/images/apple-touch-icon.png.b64" Mode="0644">
@@ -8686,6 +8750,7 @@ $ucSet = uc_settings();
     <input class="uc-jump" type="search" placeholder="Jump to name…" title="Type a name to jump to it in the active pane — Enter opens it, ↑↓ for other matches" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
     <button class="uc-btn uc-toolbtn uc-termbtn" title="Terminal - a command line at the bottom, like SSH" aria-label="Terminal"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M4.5 6.5 7 8.5l-2.5 2M8.5 11h3"/></svg></button>
     <button class="uc-btn uc-toolbtn uc-usbtn" title="User Scripts - run your scripts from here" aria-label="User Scripts"<?=is_dir('/boot/config/plugins/user.scripts/scripts') || getenv('UC_US_DIR') ? '' : ' hidden'?>><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5.5l3 3v10H4z"/><path d="M9.5 1.5v3h3"/><path d="M6.3 8.2 5 9.5l1.3 1.3M9.7 8.2 11 9.5l-1.3 1.3"/></svg></button>
+    <button class="uc-btn uc-toolbtn uc-propbtn" title="Properties - size, dates, owner and permissions of the item under the cursor" aria-label="Properties"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 7.2v4"/><circle cx="8" cy="4.9" r=".55" fill="currentColor"/></svg></button>
     <button class="uc-btn uc-toolbtn uc-histbtn" title="History - every change, newest first; undo any step, or part of one" aria-label="History"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.6 9.2A5.6 5.6 0 1 0 4 4.1"/><path d="M1.9 2.4v2.9h2.9"/><path d="M8 4.9v3.4l2.2 1.4"/></svg></button>
     <button class="uc-btn uc-toolbtn uc-plbtn" title="Music player - shows or hides the player at the bottom, with your playlist" aria-label="Music player"<?=($ucSet['player'] ?? true) ? '' : ' hidden'?>><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 12.2V3.4l7.6-1.7v8.6"/><ellipse cx="4.1" cy="12.3" rx="2.1" ry="1.8"/><ellipse cx="11.6" cy="10.4" rx="2.1" ry="1.8"/></svg></button>
     <span class="uc-tabcombo"><button class="uc-btn uc-toolbtn uc-tabbtn" title="New tab or window" aria-label="New tab or window"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 5.5h13M8 7.5v4M6 9.5h4"/></svg></button><button type="button" class="uc-tabname auto" title="Profiles, and this tab&#39;s name"><span class="tn-t">unCommander</span><span class="tn-v" aria-hidden="true">▾</span></button></span>
@@ -8782,14 +8847,13 @@ $ucSet = uc_settings();
         <button class="uc-fk uc-restore" data-act="restore" hidden>Restore</button>
       </div>
       <div class="uc-fk-page" data-page="more">
-        <button class="uc-fk" data-more="Properties" data-act="props" title="Size, dates, owner and permissions of the item under the cursor"><span class="ic">ⓘ</span>Properties</button>
         <button class="uc-fk" data-more="New file" data-act="newfile" title="Make a new, empty text file here"><span class="ic">+</span>New File</button>
         <button class="uc-fk" data-more="Batch rename" data-act="brename" title="Rename the ticked files in one go, with a full preview"><span class="ic txt">Aa</span>Batch rename</button>
-        <button class="uc-fk" data-more="Compress" data-act="compress" title="Pack the ticked items (or the one under the cursor) into a .zip or .tar.gz"><span class="ic">⇩</span>Compress</button>
-        <button class="uc-fk" data-more="Extract" data-act="extract" title="Unpack the archive under the cursor (.zip, .rar, .7z, .tar.gz …)"><span class="ic">⇧</span>Extract</button>
+        <button class="uc-fk uc-arcbtn" data-more="Compress" data-act="compress" title="Pack the ticked items (or the one under the cursor) into a .zip or .tar.gz - on an archive this button is Extract"><span class="ic">⇩</span>Compress</button>
         <button class="uc-fk" data-more="Folder sizes" data-act="sizes" title="Add up the size of the ticked folders, or the folder under the cursor"><span class="ic">Σ</span>Folder sizes</button>
         <button class="uc-fk" data-more="Flat view" data-act="flat" title="Every file in this folder and the folders inside it, in one list (Ctrl+B) - press again to go back"><span class="ic"><svg viewBox="0 0 16 16" aria-hidden="true" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M1.8 3.2h4l1.3 1.3h7.1v8.3H1.8z"/><path d="M4.4 7.5h7.2M4.4 10h7.2"/></svg></span>Flat view</button>
         <button class="uc-fk" data-more="Compare" data-act="compare" title="Compare the two panes' folders and tick what's missing or newer on the active side"><span class="ic">⇆</span>Compare</button>
+        <button class="uc-fk" data-more="Compare files" data-act="fcompare" title="Compare two ticked files side by side, and edit them - tick two files, in one pane or one in each"><span class="ic">≠</span>Compare files</button>
         <button class="uc-fk" data-more="Undo" data-act="undo" title="Undo the latest step (Ctrl+Z) - History has all of them"><span class="ic">↶</span>Undo</button>
         <button class="uc-fk" data-more="History" data-act="history" title="Every change, newest first - undo any step, or just part of one"><span class="ic">☰</span>History</button>
       </div>
@@ -12966,7 +13030,7 @@ window.UC_COVER_FONT = [
   /* ---------- F-keys: which key does what (Settings > Keyboard, the same in every browser) ---------- */
   const FK_KEYS = ['F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10'];
   const FK_ACTS = { view: 'View', edit: 'Edit', rename: 'Rename', copy: 'Copy', move: 'Move', mkdir: 'New Folder', delete: 'Delete', find: 'Find', perms: 'Perms',
-    props: 'Properties', newfile: 'New File', brename: 'Batch rename', compress: 'Compress', extract: 'Extract', sizes: 'Folder sizes', compare: 'Compare', undo: 'Undo', history: 'History', flat: 'Flat view' };
+    props: 'Properties', newfile: 'New File', brename: 'Batch rename', compress: 'Compress', extract: 'Extract', sizes: 'Folder sizes', compare: 'Compare', undo: 'Undo', history: 'History', flat: 'Flat view', qview: 'Quick view', likesel: 'Tick files like this' };
   const FK_LONG = { copy: 'Copy to the other pane', move: 'Move to the other pane', mkdir: 'New folder', perms: 'Owner and permissions', newfile: 'New file' };
   const FK_PRESETS = {
     uc:  ['unCommander', 'F2 View · F3 Edit · F4 Rename', { F2: 'view', F3: 'edit', F4: 'rename', F5: 'copy', F6: 'move', F7: 'mkdir', F8: 'delete', F9: 'find', F10: 'perms' }],
@@ -13557,8 +13621,9 @@ window.UC_COVER_FONT = [
   /* a pane shows tiles in Gallery (unless it's narrowed to a list) and in the music library */
   const tilesOn = p => (p.gal && !p.galList) || p.mt;
   function drawRows(p) {
+    diffBtnSync();                                   // Diff in the More row: on with exactly two files ticked
     if (tilesOn(p)) return drawGal(p);
-    if (p.gal && (p.cursor !== p.galLast || p.prevPath !== p.path)) { p.galLast = p.cursor; p.prevPath = p.path; clearTimeout(p.galT); p.galT = setTimeout(() => galPreview(p), 90); }   // a Gallery narrowed to a list still feeds the preview
+    if ((p.gal || p.qv) && (p.cursor !== p.galLast || p.prevPath !== p.path)) { p.galLast = p.cursor; p.prevPath = p.path; clearTimeout(p.galT); p.galT = setTimeout(() => galPreview(p), 90); }   // a Gallery narrowed to a list (or Quick view) feeds the preview
     const [a, b] = visibleRange(p);
     const fine = finePointer() && !p.root, tree = treeOn(p);
     const rm = recentMins(), recentCut = rm && !p.root ? (Date.now() + srvSkew - rm * 60000) / 1000 : 0;
@@ -13601,7 +13666,55 @@ window.UC_COVER_FONT = [
       store.set('sel' + p.i, { path: p.path, names: names.slice(0, 5000), cursor: cur && !cur.up ? cur.abs || cur.n : null });
     }), 250);
   }
+  /* why an action can't run on what's under the cursor / ticked right now - null when it can (the same checks act() makes) */
+  function actWhy(a) {
+    const p = A(), q = B(); if (!p || p.loading) return null;
+    if (p.arc && ARC_NO[a]) return ARC_NO[a];
+    if (p.root && p.mode === 'dir' && !['find', 'sizes', 'undo', 'history', 'view', 'compare'].includes(a)) return 'Open a folder first - "/" only lists the places you can go';
+    const t = targets(p), one = t.length === 1, file = one && !itDir(p, t[0].it);
+    switch (a) {
+      case 'view': case 'edit': return file ? null : 'Put the cursor on a file';
+      case 'rename': return one && p.mode === 'dir' ? null : 'Put the cursor on one item';
+      case 'copy': case 'move': return !t.length ? 'Nothing selected' : q.arc ? 'The other pane is inside an archive' : q.mode !== 'dir' || q.root ? 'The other pane needs to show a folder' : null;
+      case 'mkdir': case 'newfile': return p.mode === 'dir' ? null : 'Open a folder first';
+      case 'delete': case 'perms': return t.length ? null : 'Nothing selected';
+      case 'props': { const it = p.items[p.cursor]; return it && !it.up ? null : 'Put the cursor on a file or folder'; }
+      case 'brename': return !listable(p) ? 'Open a folder first' : p.sel.size ? null : 'Tick the files to rename first';
+      case 'compress': return p.mode !== 'dir' ? 'Open a folder first' : t.length ? null : 'Tick what to compress, or put the cursor on it';
+      case 'extract': return file && ARCH_RE.test(t[0].path) ? null : 'Put the cursor on an archive';
+      case 'sizes': return t.some(x => x.it.t === 'd' || (x.it.t === 'l' && (p.stats.get(x.it.abs || x.it.n) || {}).d)) ? null : 'Put the cursor on a folder, or tick some folders';
+      case 'flat': return p.mode === 'dir' || isFlat(p) ? null : 'Open a folder first';
+      case 'fcompare': return diffPair() ? null : 'Tick two files to compare - both in one pane, or one in each';
+    }
+    return null;
+  }
+  /* buttons for actions that can't run right now are greyed out (their tooltip says why) - no toast needed */
+  function actBtnSync() {
+    let why;
+    for (const b of $$('.uc-fk[data-act], .uc-propbtn')) {
+      const a = b.dataset.act || 'props';
+      try { why = b.classList.contains('arc-off') ? null : actWhy(a); } catch (e) { return; }   // (not ready while the page starts)
+      if (!!why === b.disabled && (!why || b.title === why)) continue;
+      if (why) { if (!('tip0' in b.dataset)) b.dataset.tip0 = b.title; b.title = why; b.disabled = true; }
+      else { b.disabled = false; if ('tip0' in b.dataset) { b.title = b.dataset.tip0; delete b.dataset.tip0; } }
+    }
+  }
+  const diffBtnSync = () => {
+    /* one button for both: Extract when the one item ticked (or under the cursor, nothing ticked) is an archive, else Compress */
+    const p = A(); if (!p) return;
+    const its = p.sel.size ? [...p.sel].map(i => p.items[i]) : [p.items[p.cursor]];
+    let ex = false; try { ex = its.length === 1 && !!its[0] && !its[0].up && !itDir(p, its[0]) && ARCH_RE.test(its[0].n); } catch (e) { return; }   // (not ready while the page starts)
+    $$('.uc-arcbtn').forEach(b => {
+      if ((b.dataset.act === 'extract') === ex) return;
+      b.dataset.act = ex ? 'extract' : 'compress'; b.dataset.more = ex ? 'Extract' : 'Compress';
+      b.innerHTML = ex ? '<span class="ic">⇧</span>Extract' : '<span class="ic">⇩</span>Compress';
+      b.title = ex ? 'Unpack this archive (.zip, .rar, .7z, .tar.gz …) - on anything else this button is Compress' : 'Pack the ticked items (or the one under the cursor) into a .zip or .tar.gz - on an archive this button is Extract';
+      delete b.dataset.tip0; b.disabled = false;
+    });
+    actBtnSync();
+  };
   function updateSelInfo(p) {
+    diffBtnSync();
     if (!booting) saveSel();
     const el = $('.selinfo', p.el);
     const total = p.items.filter(it => !it.up).length;
@@ -13624,6 +13737,7 @@ window.UC_COVER_FONT = [
   }
   function updateChrome() {
     const p = A();
+    diffBtnSync();                                  // Diff: only with two files ticked
     /* More > Flat view turns into Un-flatten (in the Flat view colour) while the active pane is flat */
     $$('.uc-fk[data-more][data-act="flat"]').forEach(b => {
       const on = isFlat(p); if (b.classList.contains('un-flat') === on && b.lastChild.nodeType === 3) return;
@@ -14338,6 +14452,9 @@ window.UC_COVER_FONT = [
       items.push({ label: 'Show in the other pane', ic: 'pane', run: () => load(B(), parent(path), base(path)) });
       if (isFlat(p)) items.push({ label: 'Go to its folder', ic: 'enter', sub: 'leaves Flat view', run: () => load(p, parent(path), base(path)) });
     }
+    { const two = diffPair(); if (two) items.push({ label: 'Compare these two files', ic: 'compare', sub: `${base(two[0])} · ${base(two[1])} - side by side, and edit either one`, run: () => openFileCompare(...two) }); }
+    /* the file right-clicked: tick every file of its kind (Alt+=) */
+    { const ri = p.items[i]; if (ri && !ri.up && !itDir(p, ri)) { const ex = extOf(ri.n); items.push({ label: `Tick all ${ex ? '.' + ex : 'extension-less'} files`, ic: 'check', sc: 'Alt =', sub: 'every file of this kind in the list', run: () => tickLike(p, i) }); } }
     /* music: tags and covers */
     const auds = its.filter(t => !itDir(p, t) && GAL_AUD.test(t.n));
     if ((auds.length && auds.length === its.length) || (mus && its.every(t => itDir(p, t))))
@@ -14426,8 +14543,9 @@ window.UC_COVER_FONT = [
       { label: 'Select by pattern…', ic: 'pattern', sub: 'like *.srt', run: () => { const pat = $('.uc-pat'); pat.focus(); pat.select(); } },
       { label: 'Refresh', ic: 'refresh', run: () => refresh(p) },
       mus ? { label: 'Close music library', ic: 'view', sub: 'both panes stay where they are', run: () => musExit() } : p.gal ? { label: 'List view', ic: 'view', run: () => galSet(p, false) } : { label: 'Gallery view', ic: 'view', sub: 'pictures as tiles, a big preview in the other pane', run: () => galSet(p, true) },
-      { label: 'Compare with the other pane', ic: 'compare', run: () => { musExit(); act('compare'); } },
+      { label: 'Compare with the other pane', ic: 'compare', run: () => { musExit(); startCompare(); } },
       p.arc ? null : { label: 'Flat view', ic: 'flat', sc: 'Ctrl B', sub: 'every file in here and in the folders inside, in one list', run: () => flatOpen(p, p.path) },
+      { label: p.qv ? 'Close quick view' : 'Quick view', ic: 'view', sc: 'Ctrl Q', sub: p.qv ? 'the other pane shows its folder again' : 'the other pane previews whatever is under the cursor', run: () => qvSet(p, !p.qv) },
       '-',
       { label: "What's using space here", ic: 'size', sub: 'a map and a list, biggest first', run: () => openSpaceTool(p.path) },
       { label: "Copy this folder's path", ic: 'link', run: () => copyText(p.path) },
@@ -14579,6 +14697,16 @@ window.UC_COVER_FONT = [
   document.addEventListener('dragover', e => { if (!drag && osFiles(e) && !e.defaultPrevented) { e.preventDefault(); e.dataTransfer.dropEffect = 'none'; } });
   document.addEventListener('drop', e => { if (!drag && osFiles(e) && !e.defaultPrevented) e.preventDefault(); });
 
+  /* Alt+= (or Alt+Numpad +, or right-click): tick every file with the extension of the one under the cursor, like Total Commander */
+  function tickLike(p, i = p.cursor) {
+    const it = p.items[i];
+    if (!it || it.up || itDir(p, it)) return toast('Put the cursor on a file first - its kind (.mkv, .jpg…) is what gets ticked', true);
+    const ext = extOf(it.n); let n = 0;
+    p.items.forEach((t, k) => { if (!t.up && !itDir(p, t) && extOf(t.n) === ext) { p.sel.add(k); n++; } });
+    drawRows(p); updateSelInfo(p); updateChrome();
+    toast(`Ticked ${n.toLocaleString()} ${ext ? '.' + ext : 'extension-less'} file${n === 1 ? '' : 's'}`);
+  }
+  const extOf = n => { const m = /\.([^./\s]{1,12})$/.exec(n); return m && m.index > 0 ? m[1].toLowerCase() : ''; };
   function selectCmd(cmd) {
     const p = A(); const pat = $('.uc-pat').value || '*';
     p.items.forEach((it, i) => {
@@ -14699,6 +14827,10 @@ window.UC_COVER_FONT = [
     if (fk) { e.preventDefault(); sound.play('click'); return act(fk, { forever: fk === 'delete' && e.shiftKey }); }   // Shift+Delete: delete permanently
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); return doUndo(); }
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b') { e.preventDefault(); return act('flat'); }
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'q') { e.preventDefault(); return act('qview'); }
+    if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'Equal' || e.code === 'NumpadAdd')) { e.preventDefault(); return tickLike(p); }   // Alt+= / Alt+Num+: tick files like this one
+    if (e.key === 'Escape' && panes.some(x => x.qv)) { e.preventDefault(); return qvSet(panes.find(x => x.qv), false); }
+    if (e.key === 'Tab' && panes.some(x => x.qv)) { e.preventDefault(); return; }        // Quick view: the other pane is the preview
     /* Copy / Cut / Paste - unless text is selected (then it's the browser's copy) */
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && /^[cxv]$/i.test(e.key) && !String(getSelection())) {
       if (termLast) return;                       // the terminal's - the browser pastes, and the text goes there (above)
@@ -14741,7 +14873,7 @@ window.UC_COVER_FONT = [
     if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); typeAhead(e.key); }
   });
   root.addEventListener('mousedown', e => {
-    if (e.target.closest('input, select, textarea, button, .uc-trail')) return;
+    if (e.target.closest('input, select, textarea, button, .uc-trail, [contenteditable="true"], [contenteditable="plaintext-only"]')) return;
     /* a click inside an open window (the video, say) keeps the keys with that window */
     const d = !modal.hidden && e.target.closest('.uc-dlg');
     if (d && !d.hasAttribute('tabindex')) d.tabIndex = -1;
@@ -15013,6 +15145,7 @@ window.UC_COVER_FONT = [
     return r;
   }
   $('.uc-histbtn').addEventListener('click', () => openHistory());
+  $('.uc-propbtn').addEventListener('click', () => act('props'));
   $('.uc-usbtn').addEventListener('click', () => openScripts());
 
   /* ---------- User Scripts: the scripts you pick, run from here ----------
@@ -16125,7 +16258,7 @@ window.UC_COVER_FONT = [
   window.addEventListener('resize', () => requestAnimationFrame(() => { if (root.classList.contains('uc-galsplit')) splitSet(+store.get('galsplitpx', 0) || 0); }));
   function galSet(p, on) {
     const q = panes[1 - p.i];
-    if (on) { if (q.gal) galSet(q, false); if (cmpOn) endCompare(true); }
+    if (on) { if (q.gal) galSet(q, false); if (cmpOn) endCompare(true); panes.forEach(x => { if (x.qv) qvSet(x, false); }); }
     p.gal = !!on; store.set('gal' + p.i, p.gal);
     p.galRoot = p.gal ? p.path : null;
     if (p.gal) {                                   // start on the first picture (not on "..")
@@ -16217,6 +16350,19 @@ window.UC_COVER_FONT = [
     if (p.gal && (p.cursor !== p.galLast || p.prevPath !== p.path)) { p.galLast = p.cursor; p.prevPath = p.path; clearTimeout(p.galT); p.galT = setTimeout(() => galPreview(p), 90); }
   }
   /* the preview covers the other pane */
+  /* Quick view (Ctrl+Q): the other pane shows whatever is under the cursor - the Gallery's preview, without the Gallery.
+   * Ctrl+Q again, Esc or ✕ gives the pane its folder back, just as it was. */
+  function qvSet(p, on) {
+    on = !!on; if (!!p.qv === on) return;
+    const q = panes[1 - p.i];
+    if (on) {
+      if (p.gal || q.gal) return toast('Gallery already shows a preview of what is under the cursor', true);
+      if (mus) return toast('Close the music library first', true);
+      if (q.qv) qvSet(q, false);
+      p.qv = true; p.galLast = -1; p.prevPath = null; galPrevMake(q, p); setActive(p.i); draw(p);
+    } else { p.qv = false; clearTimeout(p.galT); galPrevRemove(q); draw(q); }
+    updateChrome();
+  }
   function galPrevMake(q, p) {
     galPrevRemove(q);
     const el = document.createElement('div');
@@ -16227,7 +16373,8 @@ window.UC_COVER_FONT = [
     $('.uc-box', q.el).appendChild(el);
     q.prev = el;
     el.addEventListener('mousedown', e => { e.stopPropagation(); setActive(p.i); });
-    $('.gp-x', el).addEventListener('click', () => galSet(p, false));
+    $('.gp-x', el).addEventListener('click', () => p.qv ? qvSet(p, false) : galSet(p, false));
+    if (p.qv) { el.classList.add('qv'); $('.gp-t', el).textContent = 'Quick view'; const x = $('.gp-x', el); x.textContent = '✕ Close quick view'; x.title = 'The pane shows its folder again (Ctrl+Q or Esc)'; }
     /* Details on/off: the photo's details beside or under the picture */
     $('.gp-btns', el).addEventListener('change', e => {
       if (!e.target.matches('[data-gpex]')) return;
@@ -16247,7 +16394,7 @@ window.UC_COVER_FONT = [
   }
   function galPrevRemove(q) { if (q.prev) { killMedia(q.prev); q.prev.remove(); q.prev = null; } }
   async function galPreview(p) {
-    const q = panes[1 - p.i], el = q.prev; if (!el || !p.gal) return;
+    const q = panes[1 - p.i], el = q.prev; if (!el || !(p.gal || p.qv)) return;
     const it = p.items[p.cursor], body = $('.gp-body', el), info = $('.gp-info', el), btns = $('.gp-btns', el);
     $('.gp-name', el).textContent = it ? (it.up ? '..' : it.n) : '';
     killMedia(body); body.innerHTML = ''; body.classList.remove('has-ex', 'ex-right', 'ex-bottom'); info.textContent = ''; btns.innerHTML = ''; delete info.dataset.px;
@@ -18792,6 +18939,281 @@ window.UC_COVER_FONT = [
     }
   }
 
+  /* ---------- Compare two text files side by side - and edit either one ----------
+   * Lines that differ are highlighted (the changed words darker); a line on one side only leaves a striped gap
+   * opposite, so the two stay level. Both sides are editors: type in them, copy a change across with the
+   * arrows in the middle, save each side with its button (or Ctrl+S). Search looks through both files. */
+  const FC_ROW = 21, FC_MAX = 5 * 1048576;
+  /* the two files to compare: exactly two ticked, both in one pane or one in each - the left pane's goes left */
+  function diffPair() {
+    const t = panes.flatMap(p => [...p.sel].sort((a, b) => a - b).map(i => [p, p.items[i]]).filter(([, it]) => it && !it.up));
+    if (t.length !== 2 || t.some(([p, it]) => itDir(p, it) || p.arc)) return null;
+    return t.map(([p, it]) => fullPath(p, it));
+  }
+  /* Myers' diff on lines (after trimming what's the same at both ends) - [op, leftIndex, rightIndex] */
+  function fcDiff(a, b, key) {
+    const A = a.map(key), B = b.map(key), ops = [];
+    let s = 0; while (s < A.length && s < B.length && A[s] === B[s]) { ops.push(['=', s, s]); s++; }
+    let ea = A.length, eb = B.length; while (ea > s && eb > s && A[ea - 1] === B[eb - 1]) { ea--; eb--; }
+    const a2 = A.slice(s, ea), b2 = B.slice(s, eb), N = a2.length, M = b2.length, MAX = N + M;
+    const crude = () => { for (let i = 0; i < N; i++) ops.push(['-', s + i, -1]); for (let j = 0; j < M; j++) ops.push(['+', -1, s + j]); };
+    if (!N || !M) crude();
+    else {
+      const V = new Int32Array(2 * MAX + 2), trace = []; let done = false, cells = 0;
+      for (let d = 0; d <= MAX && !done; d++) {
+        trace.push(V.slice()); cells += V.length;
+        if (cells > 4e7) { trace.length = 0; break; }          // huge and very different: show it as one block
+        for (let k = -d; k <= d; k += 2) {
+          let x = (k === -d || (k !== d && V[k - 1 + MAX] < V[k + 1 + MAX])) ? V[k + 1 + MAX] : V[k - 1 + MAX] + 1, y = x - k;
+          while (x < N && y < M && a2[x] === b2[y]) { x++; y++; }
+          V[k + MAX] = x;
+          if (x >= N && y >= M) { done = true; break; }
+        }
+      }
+      if (!done) crude();
+      else {
+        let x = N, y = M; const mid = [];
+        for (let d = trace.length - 1; d >= 0; d--) {
+          const Vd = trace[d], k = x - y;
+          const pk = (k === -d || (k !== d && Vd[k - 1 + MAX] < Vd[k + 1 + MAX])) ? k + 1 : k - 1;
+          const px = Vd[pk + MAX], py = px - pk;
+          while (x > px && y > py) { mid.push(['=', s + x - 1, s + y - 1]); x--; y--; }
+          if (d > 0) { if (x === px) mid.push(['+', -1, s + y - 1]); else mid.push(['-', s + x - 1, -1]); }
+          x = px; y = py;
+        }
+        ops.push(...mid.reverse());
+      }
+    }
+    for (let k = 0; k < A.length - ea; k++) ops.push(['=', ea + k, eb + k]);
+    return ops;
+  }
+  /* rows to draw, and the blocks of changes ("hunks") with where they sit in each file */
+  function fcRows(L, R, key) {
+    const ops = fcDiff(L, R, key), rows = [], hunks = [];
+    let i = 0, nl = 0, nr = 0;
+    while (i < ops.length) {
+      if (ops[i][0] === '=') { rows.push({ k: '=', l: ops[i][1], r: ops[i][2] }); nl = ops[i][1] + 1; nr = ops[i][2] + 1; i++; continue; }
+      const dels = [], adds = [];
+      while (i < ops.length && ops[i][0] !== '=') { if (ops[i][0] === '-') dels.push(ops[i][1]); else adds.push(ops[i][2]); i++; }
+      const h = { row: rows.length, l0: nl, nL: dels.length, r0: nr, nR: adds.length };
+      for (let k = 0; k < Math.max(dels.length, adds.length); k++) {
+        const l = k < dels.length ? dels[k] : -1, r = k < adds.length ? adds[k] : -1;
+        rows.push({ k: l >= 0 && r >= 0 ? 'c' : l >= 0 ? 'd' : 'a', l, r, h: hunks.length });
+      }
+      h.rows = rows.length - h.row; hunks.push(h);
+      nl += dels.length; nr += adds.length;
+    }
+    return { rows, hunks };
+  }
+  /* a line's HTML: the changed part (against the other side's line) and search hits marked */
+  function fcLineHtml(t, other, q, curHit) {
+    const marks = [];
+    if (other != null && other !== t) {
+      let a = 0; while (a < t.length && a < other.length && t[a] === other[a]) a++;
+      let b = 0; while (b < t.length - a && b < other.length - a && t[t.length - 1 - b] === other[other.length - 1 - b]) b++;
+      if (t.length - b > a) marks.push([a, t.length - b, 'fw']);
+    }
+    if (q) { const lt = t.toLowerCase(); let k = 0, n = 0; while ((k = lt.indexOf(q, k)) >= 0) { marks.push([k, k + q.length, n === curHit ? 'fm cur' : 'fm']); k += q.length; n++; } }
+    if (!marks.length) return t ? esc(t) : '<br>';
+    const cuts = [...new Set([0, t.length, ...marks.flatMap(m => [m[0], m[1]])])].sort((x, y) => x - y);
+    let h = '';
+    for (let c = 0; c < cuts.length - 1; c++) {
+      const s = cuts[c], e = cuts[c + 1]; if (e <= s) continue;
+      const cls = marks.filter(m => m[0] <= s && m[1] >= e).map(m => m[2]).join(' ');
+      h += cls ? `<span class="${cls}">${esc(t.slice(s, e))}</span>` : esc(t.slice(s, e));
+    }
+    return h;
+  }
+  /* the text of an edited side, and where the caret is in it (the browser may have added <br>s or <div>s) */
+  function fcRead(ed) {
+    let out = '', caret = -1, first = true;
+    const sel = getSelection(), an = sel.rangeCount && ed.contains(sel.anchorNode) ? sel.anchorNode : null, ao = sel.anchorOffset;
+    const walk = (n, top) => {
+      if (n === an && n.nodeType === 3) { caret = out.length + ao; }
+      if (n.nodeType === 3) { out += n.data; return; }
+      if (n.nodeType !== 1) return;
+      if (n.classList.contains('gap')) return;
+      if (n.tagName === 'BR') { out += '\n'; return; }
+      const block = /^(DIV|P)$/.test(n.tagName);
+      if (top && block) { if (!first) out += '\n'; first = false; }
+      else if (block && out.length && !out.endsWith('\n')) out += '\n';
+      const kids = [...n.childNodes];
+      kids.forEach((c, i) => { if (n === an && i === ao) caret = out.length; walk(c, false); });
+      if (n === an && ao >= kids.length) caret = out.length;
+      if (top && block && kids.length && kids[kids.length - 1].tagName === 'BR' && out.endsWith('\n')) out = out.slice(0, -1);   // the placeholder <br> of a line
+    };
+    [...ed.childNodes].forEach(c => { if (c.nodeType === 3 && c.data) { if (!first) out += '\n'; first = false; } walk(c, true); });
+    return { text: out, caret };
+  }
+  function fcPlace(ed, pos) {
+    let acc = 0;
+    for (const ln of ed.querySelectorAll(':scope > .fl:not(.gap)')) {
+      const len = ln.textContent.length;
+      if (pos <= acc + len) {
+        const r = document.createRange(), tw = document.createTreeWalker(ln, NodeFilter.SHOW_TEXT); let left = pos - acc, n;
+        while ((n = tw.nextNode())) { if (left <= n.data.length) { r.setStart(n, left); break; } left -= n.data.length; }
+        if (!n) r.setStart(ln, 0);
+        r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r); return;
+      }
+      acc += len + 1;
+    }
+  }
+  const CE_PLAIN = (() => { const d = document.createElement('div'); try { d.contentEditable = 'plaintext-only'; } catch (e) {} return d.contentEditable === 'plaintext-only'; })();
+
+  async function openFileCompare(pathL, pathR) {
+    let fl, fr;
+    try { [fl, fr] = await Promise.all([api('open_edit', { path: pathL }), api('open_edit', { path: pathR })]); }
+    catch (e) { return toast(`Can't compare: ${e.message}`, true); }
+    const S = [
+      { path: pathL, lines: fl.text.split('\n'), saved: fl.text, mtime: fl.mtime, crlf: fl.crlf, ro: !fl.writable },
+      { path: pathR, lines: fr.text.split('\n'), saved: fr.text, mtime: fr.mtime, crlf: fr.crlf, ro: !fr.writable },
+    ];
+    const opt = { ws: store.get('fcWs', true), ic: store.get('fcIc', false) }, undo = [];
+    let view = null, cur = -1, q = '', hits = [], hitAt = -1;
+    const title = base(pathL) === base(pathR) ? base(pathL) : `${base(pathL)} · ${base(pathR)}`;
+    openDlg(`Compare · ${title}`, `
+      <div class="fc-bar">
+        <button type="button" class="uc-btn fc-prev" title="Previous difference (P)">▲ Previous</button><button type="button" class="uc-btn fc-next" title="Next difference (N)">Next ▼</button>
+        <span class="fc-count"></span>
+        <label class="chk"><input type="checkbox" class="fc-ws" ${opt.ws ? 'checked' : ''}> Ignore spaces</label>
+        <label class="chk"><input type="checkbox" class="fc-ic" ${opt.ic ? 'checked' : ''}> Ignore case</label>
+        <span class="fc-find"><input type="search" class="fc-q" placeholder="Search both files" spellcheck="false" aria-label="Search both files"><button type="button" class="uc-btn fc-qp" title="Previous match (Shift+Enter)">▲</button><button type="button" class="uc-btn fc-qn" title="Next match (Enter)">▼</button><span class="fc-qc muted"></span></span>
+        <span class="fc-sp"></span>
+        <button type="button" class="uc-btn fc-swap" title="Put the right file on the left">⇄ Swap sides</button><button type="button" class="uc-btn fc-undo" disabled title="Undo the last change (copying across, or a pause in typing)">↶ Undo</button>
+      </div>
+      <div class="fc-heads"><div class="fc-ph" data-s="0"></div><div class="fc-gh"></div><div class="fc-ph" data-s="1"></div></div>
+      <div class="fc-scroll"><div class="fc-grid">
+        <div class="fc-num" data-s="0"></div><div class="fc-col" data-s="0"><div class="fc-ed" data-s="0" spellcheck="false"></div></div>
+        <div class="fc-gut"></div>
+        <div class="fc-num" data-s="1"></div><div class="fc-col" data-s="1"><div class="fc-ed" data-s="1" spellcheck="false"></div></div>
+      </div></div>
+      <div class="fc-ask" hidden></div>
+      <div class="fc-help muted">Type in either side to edit it · the arrows in the middle copy a change across · <kbd>Ctrl</kbd> <kbd>S</kbd> saves the side you're typing in · <kbd>N</kbd> / <kbd>P</kbd> next / previous difference</div>`,
+      [{ label: 'Save left', run: () => save(0).then(() => false) }, { label: 'Save right', run: () => save(1).then(() => false) }, { label: 'Close' }], 'full fc-dlg with-x');
+    const D = dlg;
+    const eds = $$('.fc-ed', D), nums = $$('.fc-num', D), gut = $('.fc-gut', D), sc = $('.fc-scroll', D);
+    const saveBtns = $$('.dlg-foot .uc-btn', D).slice(0, 2);
+    eds.forEach((ed, s) => { if (!S[s].ro) ed.contentEditable = CE_PLAIN ? 'plaintext-only' : 'true'; });
+    const key = t => { if (opt.ws) t = t.replace(/\s+/g, ' ').trim(); if (opt.ic) t = t.toLowerCase(); return t; };
+    const text = s => S[s].lines.join('\n');
+    const dirty = s => text(s) !== S[s].saved;
+    function heads() {
+      $$('.fc-ph', D).forEach(h => { const s = +h.dataset.s, x = S[s];
+        h.innerHTML = `<span class="fc-tag${s ? ' r' : ''}">${s ? 'Right' : 'Left'}</span><span class="fc-path" title="${esc(x.path)}">\u200e${esc(x.path)}\u200e</span>${x.ro ? '<span class="fc-ro">read-only</span>' : ''}${dirty(s) ? '<span class="fc-dirty">● edited</span>' : ''}`; });
+      saveBtns.forEach((b, s) => { b.disabled = S[s].ro || !dirty(s); b.classList.toggle('primary', dirty(s)); });
+      $('.fc-undo', D).disabled = !undo.length;
+    }
+    function snap() { undo.push(S.map(x => x.lines.slice())); if (undo.length > 100) undo.shift(); }
+    function syncFromDom() {
+      let changed = false;
+      eds.forEach((ed, s) => { if (S[s].ro) return; const r = fcRead(ed), ls = r.text.split('\n'); if (ls.join('\n') !== text(s)) { changed = true; S[s].lines = ls; } });
+      return changed;
+    }
+    function render(keepCaret) {
+      let care = null;
+      if (keepCaret) { const ai = eds.findIndex(ed => ed.contains(document.activeElement) || ed === document.activeElement); if (ai >= 0) { const r = fcRead(eds[ai]); if (r.caret >= 0) care = [ai, r.caret]; } }
+      const top = sc.scrollTop;
+      view = fcRows(S[0].lines, S[1].lines, key);
+      /* search hits: [row, side, n-th hit in that line] */
+      hits = [];
+      if (q) view.rows.forEach((rw, ri) => [0, 1].forEach(s => { const li = s ? rw.r : rw.l; if (li < 0) return; const t = S[s].lines[li].toLowerCase(); let k = 0, n = 0; while ((k = t.indexOf(q, k)) >= 0) { hits.push([ri, s, n++]); k += q.length; } }));
+      if (hitAt >= hits.length) hitAt = hits.length ? 0 : -1;
+      const ch = hitAt >= 0 ? hits[hitAt] : null;
+      [0, 1].forEach(s => {
+        let h = '', n = '';
+        view.rows.forEach((rw, ri) => {
+          const li = s ? rw.r : rw.l;
+          if (li < 0) { h += '<div class="fl gap" contenteditable="false"></div>'; n += '<div></div>'; return; }
+          const t = S[s].lines[li], oi = s ? rw.l : rw.r;
+          const cls = rw.k === '=' ? '' : rw.k === 'c' ? ' c' : s ? ' a' : ' d';
+          h += `<div class="fl${cls}${rw.h != null && rw.h === cur ? ' on' : ''}">${fcLineHtml(t, rw.k === 'c' ? S[1 - s].lines[oi] : null, q, ch && ch[0] === ri && ch[1] === s ? ch[2] : -1)}</div>`;
+          n += `<div class="${cls.trim()}">${li + 1}</div>`;
+        });
+        eds[s].innerHTML = h; nums[s].innerHTML = n;
+      });
+      gut.innerHTML = view.hunks.map((hk, i) => `<div class="fc-arr" style="top:${hk.row * FC_ROW + Math.max(0, (hk.rows * FC_ROW - 20) / 2)}px">`
+        + (hk.nL || hk.nR ? `${S[1].ro ? '' : `<button type="button" data-to="1" data-h="${i}" title="${hk.nL ? 'Copy this to the right' : 'Remove these lines from the right'}">→</button>`}${S[0].ro ? '' : `<button type="button" data-to="0" data-h="${i}" title="${hk.nR ? 'Copy this to the left' : 'Remove these lines from the left'}">←</button>`}` : '') + '</div>').join('');
+      gut.style.height = view.rows.length * FC_ROW + 'px';
+      sc.scrollTop = top;
+      const nH = view.hunks.length;
+      $('.fc-count', D).textContent = nH ? (cur >= 0 ? `Difference ${cur + 1} of ${nH}` : `${nH} difference${nH === 1 ? '' : 's'}`) : 'The same';
+      $('.fc-count', D).classList.toggle('same', !nH);
+      $('.fc-qc', D).textContent = q ? (hits.length ? `${hitAt + 1} of ${hits.length}` : 'not found') : '';
+      if (care) { eds[care[0]].focus({ preventScroll: true }); fcPlace(eds[care[0]], care[1]); }
+      heads();
+    }
+    const show = (row, s) => {
+      const y = row * FC_ROW; if (y < sc.scrollTop + 30 || y > sc.scrollTop + sc.clientHeight - 60) sc.scrollTop = y - sc.clientHeight / 3;
+      if (s != null) { const m = $(`.fc-col[data-s="${s}"] .fm.cur`, D), col = $(`.fc-col[data-s="${s}"]`, D); if (m) { const x = m.offsetLeft; if (x < col.scrollLeft || x > col.scrollLeft + col.clientWidth - 40) col.scrollLeft = Math.max(0, x - 60); } }
+    };
+    const goHunk = d => { const n = view.hunks.length; if (!n) return; syncNow(); cur = cur < 0 ? (d > 0 ? 0 : n - 1) : (cur + d + n) % n; render(); show(view.hunks[cur].row); };
+    const goHit = d => { if (!hits.length) return; syncNow(); hitAt = hitAt < 0 ? 0 : (hitAt + d + hits.length) % hits.length; render(); const h = hits[hitAt]; show(h[0], h[1]); };
+    let typeT = 0, typing = false;
+    function syncNow() { clearTimeout(typeT); if (typing) { typing = false; const before = S.map(x => x.lines.slice()); if (syncFromDom()) { undo.push(before); render(true); } } }
+    eds.forEach(ed => {
+      ed.addEventListener('input', () => { if (!typing) typing = true; clearTimeout(typeT); typeT = setTimeout(() => { const before = S.map(x => x.lines.slice()); typing = false; if (syncFromDom()) { undo.push(before); render(true); } }, 700); });
+      ed.addEventListener('blur', () => syncNow());
+      ed.addEventListener('paste', e => { if (CE_PLAIN) return; e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); });
+      ed.addEventListener('keydown', e => { if (e.key === 'Tab') { e.preventDefault(); document.execCommand('insertText', false, '\t'); } });
+    });
+    gut.addEventListener('click', e => {
+      const b = e.target.closest('button[data-h]'); if (!b) return;
+      syncNow();
+      const hk = view.hunks[+b.dataset.h], to = +b.dataset.to, from = 1 - to; snap();
+      const src = from === 0 ? S[0].lines.slice(hk.l0, hk.l0 + hk.nL) : S[1].lines.slice(hk.r0, hk.r0 + hk.nR);
+      if (to === 1) S[1].lines.splice(hk.r0, hk.nR, ...src); else S[0].lines.splice(hk.l0, hk.nL, ...src);
+      cur = -1; render();
+    });
+    $('.fc-prev', D).addEventListener('click', () => goHunk(-1));
+    $('.fc-next', D).addEventListener('click', () => goHunk(1));
+    $('.fc-ws', D).addEventListener('change', e => { syncNow(); opt.ws = e.target.checked; store.set('fcWs', opt.ws); cur = -1; render(); });
+    $('.fc-ic', D).addEventListener('change', e => { syncNow(); opt.ic = e.target.checked; store.set('fcIc', opt.ic); cur = -1; render(); });
+    $('.fc-swap', D).addEventListener('click', () => { syncNow(); S.reverse(); undo.forEach(u => u.reverse()); eds.forEach((ed, s) => { ed.contentEditable = S[s].ro ? 'false' : (CE_PLAIN ? 'plaintext-only' : 'true'); }); cur = -1; render(); });
+    $('.fc-undo', D).addEventListener('click', () => { syncNow(); const u = undo.pop(); if (!u) return; S[0].lines = u[0]; S[1].lines = u[1]; cur = -1; render(); });
+    const qi = $('.fc-q', D); let qT = 0;
+    qi.addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(() => { syncNow(); q = qi.value.toLowerCase(); hitAt = -1; render(); if (hits.length) goHit(1); }, 200); });
+    qi.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (q !== qi.value.toLowerCase()) { q = qi.value.toLowerCase(); hitAt = -1; render(); } goHit(e.shiftKey ? -1 : 1); } });
+    $('.fc-qn', D).addEventListener('click', () => goHit(1)); $('.fc-qp', D).addEventListener('click', () => goHit(-1));
+    async function save(s, force) {
+      syncNow(); const x = S[s]; if (x.ro || !dirty(s)) return;
+      try {
+        const r = await api('save_edit', { path: x.path, text: text(s), mtime: x.mtime, crlf: x.crlf ? '1' : '0', force: force ? '1' : '0' });
+        x.saved = text(s); x.mtime = r.mtime; heads(); toast(`Saved ${base(x.path)}`);
+        panes.forEach(p => { if (p.mode === 'dir' && p.path === parent(x.path)) { p.stats.delete(base(x.path)); drawRows(p); queueStat(p); } });
+      } catch (e) {
+        if (e.message === 'changed') return ask(`<b>${esc(base(x.path))}</b> was changed on disk after you opened it.`, [['Overwrite it with this version', () => save(s, true)], ['Keep editing', null]]);
+        toast(e.message, true);
+      }
+    }
+    /* a question inside the window (not a browser pop-up) */
+    function ask(html, btns) {
+      const a = $('.fc-ask', D); a.hidden = false;
+      a.innerHTML = `<span>${html}</span>` + btns.map(([l], i) => `<button type="button" class="uc-btn${i === 0 ? ' primary' : ''}" data-i="${i}">${esc(l)}</button>`).join('');
+      a.onclick = e => { const b = e.target.closest('button[data-i]'); if (!b) return; a.hidden = true; const fn = btns[+b.dataset.i][1]; if (fn) fn(); };
+      $('button', a).focus();
+    }
+    D.beforeClose = () => {
+      syncNow();
+      const dd = [0, 1].filter(s => dirty(s) && !S[s].ro);
+      if (!dd.length) return true;
+      ask(`Unsaved changes in ${dd.map(s => `<b>${esc(base(S[s].path))}</b>`).join(' and ')}.`,
+        [['Save and close', async () => { for (const s of dd) await save(s); if (![0, 1].some(s => dirty(s) && !S[s].ro)) { D.beforeClose = null; closeDlg(); } }],
+         ['Close without saving', () => { D.beforeClose = null; closeDlg(); }], ['Keep editing', null]]);
+      return false;
+    };
+    D.extraKey = e => {
+      const inEd = e.target.closest && e.target.closest('.fc-ed');
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') { e.preventDefault(); const s = inEd ? +inEd.dataset.s : [0, 1].find(k => dirty(k)); if (s != null) save(s); return; }
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'f') { e.preventDefault(); qi.focus(); qi.select(); return; }
+      if (e.key === 'F3') { e.preventDefault(); goHit(e.shiftKey ? -1 : 1); return; }
+      if (inEd || e.target.matches('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey) { if (inEd && e.key === 'Escape') { e.preventDefault(); D.focus(); } if (inEd || e.target.matches('input, textarea')) e.stopPropagation(); return; }
+      if (e.key === 'n' || e.key === 'N') { e.preventDefault(); goHunk(1); }
+      else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); goHunk(-1); }
+    };
+    render();
+    if (view.hunks.length) { cur = 0; render(); show(view.hunks[0].row); }
+  }
+
   /* ---------- practice mode ---------- */
   /* Settings > Safety. Look around, view, find, copy (never replacing
    * anything) and make folders; everything that can lose or change data is
@@ -19456,7 +19878,7 @@ window.UC_COVER_FONT = [
         const r = await api('job_start', { type: 'compress', sources: t.map(x => x.path), dest, format: fmt, name: $('.f-name', dlg).value.trim(),
           store: fmt === 'zip' && $('.f-store', dlg).checked ? '1' : '0', remove: $('.f-remove', dlg).checked ? '1' : '0' });
         p.sel.clear(); openProgress(r.job); return false;
-      } }], 'pm-dlg');
+      } }], 'pm-dlg cz-dlg');
     const nameEl = $('.f-name', dlg);
     nameEl.setSelectionRange(0, stem.length);
     $$('input[name=fmt]', dlg).forEach(r => r.addEventListener('change', () => {
@@ -19713,6 +20135,13 @@ window.UC_COVER_FONT = [
       }
       case 'find': return findDialog(p);
       case 'compare': return startCompare();
+      case 'fcompare': {
+        const two = diffPair();
+        if (!two) return toast('Tick two files to compare - both in one pane, or one in each', true);
+        return openFileCompare(...two);
+      }
+      case 'qview': return qvSet(panes.find(x => x.qv) || p, !panes.some(x => x.qv));
+      case 'likesel': return tickLike(p);
       case 'flat': {
         if (isFlat(p)) return load(p, p.findInfo.start);
         if (p.mode !== 'dir') return toast('Open a folder first', true);
@@ -22748,9 +23177,11 @@ window.UC_COVER_FONT = [
         <div class="kb-group"><div class="kb-gh">Moving around</div>
           <div class="kb-table"><div class="kb-row"><div class="kb-k"><kbd>↑</kbd> <kbd>↓</kbd></div><div class="kb-d">Move the cursor up or down</div></div><div class="kb-row"><div class="kb-k"><kbd>PgUp</kbd> <kbd>PgDn</kbd></div><div class="kb-d">Move a page up or down</div></div><div class="kb-row"><div class="kb-k"><kbd>Home</kbd> <kbd>End</kbd></div><div class="kb-d">First or last item</div></div><div class="kb-row"><div class="kb-k"><kbd>Tab</kbd></div><div class="kb-d">Switch to the other pane</div></div><div class="kb-row"><div class="kb-k"><kbd>a</kbd>–<kbd>z</kbd>, <kbd>0</kbd>–<kbd>9</kbd></div><div class="kb-d">Type a name to jump to it</div></div></div></div>
         <div class="kb-group"><div class="kb-gh">Ticking</div>
-          <div class="kb-table"><div class="kb-row"><div class="kb-k"><kbd>Insert</kbd></div><div class="kb-d">Tick or untick, and move down (like MC)</div></div><div class="kb-row"><div class="kb-k"><kbd>Space</kbd></div><div class="kb-d">Tick or untick</div></div><div class="kb-row"><div class="kb-k"><kbd>Ctrl</kbd> <kbd>A</kbd></div><div class="kb-d">Tick everything</div></div></div></div>
+          <div class="kb-table"><div class="kb-row"><div class="kb-k"><kbd>Insert</kbd></div><div class="kb-d">Tick or untick, and move down (like MC)</div></div><div class="kb-row"><div class="kb-k"><kbd>Space</kbd></div><div class="kb-d">Tick or untick</div></div><div class="kb-row"><div class="kb-k"><kbd>Ctrl</kbd> <kbd>A</kbd></div><div class="kb-d">Tick everything</div></div><div class="kb-row"><div class="kb-k"><kbd>Alt</kbd> <kbd>=</kbd></div><div class="kb-d">Tick every file of the same kind as the one under the cursor (.mkv, .jpg…) - <kbd>Alt</kbd> + numpad <kbd>+</kbd> too, or right-click</div></div></div></div>
         <div class="kb-group"><div class="kb-gh">Other</div>
-          <div class="kb-table"><div class="kb-row"><div class="kb-k"><kbd>Ctrl</kbd> <kbd>C</kbd> / <kbd>X</kbd></div><div class="kb-d">Copy or Cut (onto the 📋 list)</div></div><div class="kb-row"><div class="kb-k"><kbd>Ctrl</kbd> <kbd>V</kbd></div><div class="kb-d">Paste into the active pane's folder</div></div><div class="kb-row"><div class="kb-k"><kbd>Shift</kbd> <kbd>F10</kbd></div><div class="kb-d">The menu for the item under the cursor</div></div><div class="kb-row"><div class="kb-k"><kbd>Ctrl</kbd> <kbd>Z</kbd></div><div class="kb-d">Undo the latest step - History (in the More row) has all of them</div></div><div class="kb-row"><div class="kb-k"><kbd>Ctrl</kbd> <kbd>F5</kbd></div><div class="kb-d">Reload the browser page (plain F5 is Copy)</div></div><div class="kb-row"><div class="kb-k"><kbd>←</kbd> <kbd>→</kbd></div><div class="kb-d">Previous or next picture, in the picture viewer</div></div></div></div>
+          <div class="kb-table"><div class="kb-row"><div class="kb-k"><kbd>Ctrl</kbd> <kbd>C</kbd> / <kbd>X</kbd></div><div class="kb-d">Copy or Cut (onto the 📋 list)</div></div><div class="kb-row"><div class="kb-k"><kbd>Ctrl</kbd> <kbd>V</kbd></div><div class="kb-d">Paste into the active pane's folder</div></div><div class="kb-row"><div class="kb-k"><kbd>Shift</kbd> <kbd>F10</kbd></div><div class="kb-d">The menu for the item under the cursor</div></div><div class="kb-row"><div class="kb-k"><kbd>Ctrl</kbd> <kbd>Z</kbd></div><div class="kb-d">Undo the latest step - History (in the More row) has all of them</div></div><div class="kb-row"><div class="kb-k"><kbd>Shift</kbd> <kbd>Delete</kbd></div><div class="kb-d">Delete permanently, skipping the trash - the window still shows the warning; <kbd>Enter</kbd> confirms, <kbd>Esc</kbd> cancels</div></div><div class="kb-row"><div class="kb-k"><kbd>Ctrl</kbd> <kbd>B</kbd></div><div class="kb-d">Flat view: every file in this folder and the folders inside it, in one list - again to go back</div></div><div class="kb-row"><div class="kb-k"><kbd>Ctrl</kbd> <kbd>Q</kbd></div><div class="kb-d">Quick view: the other pane previews whatever is under the cursor - <kbd>Ctrl</kbd> <kbd>Q</kbd> again, <kbd>Esc</kbd> or ✕ closes it. Can also go on an F-key (above)</div></div><div class="kb-row"><div class="kb-k"><kbd>Ctrl</kbd> <kbd>F5</kbd></div><div class="kb-d">Reload the browser page (plain F5 is Copy)</div></div><div class="kb-row"><div class="kb-k"><kbd>←</kbd> <kbd>→</kbd></div><div class="kb-d">Previous or next picture, in the picture viewer</div></div></div></div>
+        <div class="kb-group"><div class="kb-gh">In the video window</div>
+          <div class="kb-table"><div class="kb-row"><div class="kb-k"><kbd>←</kbd> <kbd>→</kbd></div><div class="kb-d">Back or forward 10 seconds - with <kbd>Shift</kbd>, 1 minute</div></div><div class="kb-row"><div class="kb-k"><kbd>↑</kbd> <kbd>↓</kbd></div><div class="kb-d">Volume up or down</div></div><div class="kb-row"><div class="kb-k"><kbd>Space</kbd></div><div class="kb-d">Play or pause</div></div><div class="kb-row"><div class="kb-k"><kbd>M</kbd> · <kbd>F</kbd></div><div class="kb-d">Sound on or off · full screen</div></div></div></div>
         </div>
         <div class="kb-col">
         <div class="kb-group"><div class="kb-gh">Opening</div>

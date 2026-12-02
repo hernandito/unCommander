@@ -3455,3 +3455,58 @@ html.uc-noselect input, html.uc-noselect textarea, html.uc-noselect #uc .uc-dlg 
 /* video window keys: a short note over the picture (jump target, volume) */
 #uc .vp-osd { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 6px; background: rgba(0,0,0,.72); color: #fff; font: 600 calc(14px * var(--fs, 1))/1.3 var(--sans); white-space: nowrap; pointer-events: none; z-index: 3; }
 #uc .vp-osd[hidden] { display: none; }
+
+/* ---------- Compare two files (and edit them) ---------- */
+#uc { --fc-chg: #fff4d6; --fc-chg-w: #f3d382; --fc-add: #e3f5e6; --fc-del: #fde7e5; --fc-hit: #ffe36e; --fc-hit-cur: #ff9f1c; }
+#uc.uc-dark { --fc-chg: #3d3519; --fc-chg-w: #6b5a1c; --fc-add: #1d3a24; --fc-del: #43201d; --fc-hit: #7a6a12; --fc-hit-cur: #b56a00; }
+#uc .uc-dlg.fc-dlg > .dlg-body { display: flex; flex-direction: column; height: calc(100vh - 160px); max-height: none; overflow: hidden; padding: 0; }
+#uc .fc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 12px; border-bottom: 1px solid var(--line-soft); }
+#uc .fc-bar .chk { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+#uc .fc-count { padding: 3px 10px; border-radius: 20px; background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: .92em; white-space: nowrap; }
+#uc .fc-count.same { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+#uc .fc-find { display: inline-flex; align-items: center; gap: 3px; }
+#uc .fc-find .fc-q { width: 190px; }
+#uc .fc-find .uc-btn { padding-left: 8px; padding-right: 8px; }
+#uc .fc-qc { margin-left: 4px; white-space: nowrap; font-size: .92em; }
+#uc .fc-sp { flex: 1; }
+#uc .fc-heads, #uc .fc-grid { display: grid; grid-template-columns: 46px minmax(0,1fr) 54px 46px minmax(0,1fr); }
+#uc .fc-heads { grid-template-columns: minmax(0,1fr) 54px minmax(0,1fr); background: var(--surface-2); border-bottom: 1px solid var(--line); }
+#uc .fc-ph { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 10px; font: 600 calc(12px * var(--fs, 1))/1.3 var(--mono); }
+#uc .fc-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+#uc .fc-tag { flex: none; padding: 2px 6px; border-radius: 3px; background: var(--accent); color: var(--accent-ink); font: 700 calc(10px * var(--fs, 1))/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+#uc .fc-tag.r { background: var(--muted); }
+#uc .fc-dirty { flex: none; margin-left: auto; color: var(--warn); font: 600 calc(11px * var(--fs, 1))/1 var(--sans); }
+#uc .fc-ro { flex: none; margin-left: auto; color: var(--muted); font: 500 calc(11px * var(--fs, 1))/1 var(--sans); }
+#uc .fc-gh { border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+#uc .fc-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+#uc .fc-grid { min-height: 100%; font: calc(12.5px * var(--fs, 1))/21px var(--mono); }
+#uc .fc-num { color: var(--muted); text-align: right; background: var(--surface-2); border-right: 1px solid var(--line-soft); user-select: none; font-size: .9em; }
+#uc .fc-num > div { height: 21px; padding-right: 8px; }
+#uc .fc-col { min-width: 0; overflow-x: auto; overflow-y: hidden; }
+#uc .fc-ed { min-width: max-content; min-height: 100%; outline: none; white-space: pre; tab-size: 4; padding-bottom: 6px; }
+#uc .fc-ed .fl { height: 21px; padding: 0 10px; white-space: pre; }
+#uc .fc-ed .fl.c, #uc .fc-num .c { background: var(--fc-chg); }
+#uc .fc-ed .fl.a, #uc .fc-num .a { background: var(--fc-add); }
+#uc .fc-ed .fl.d, #uc .fc-num .d { background: var(--fc-del); }
+#uc .fc-ed .fl.gap { background: repeating-linear-gradient(135deg, var(--surface-2) 0 6px, var(--surface-3) 6px 12px); user-select: none; }
+#uc .fc-ed .fl.on { box-shadow: inset 3px 0 0 var(--accent); }
+#uc .fc-ed .fw { background: var(--fc-chg-w); border-radius: 2px; }
+#uc .fc-ed .fm { background: var(--fc-hit); border-radius: 2px; }
+#uc .fc-ed .fm.cur { background: var(--fc-hit-cur); color: #000; }
+#uc .fc-ed:focus { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }
+#uc .fc-gut { position: relative; background: var(--surface-2); border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+#uc .fc-arr { position: absolute; left: 0; right: 0; display: flex; justify-content: center; gap: 3px; }
+#uc .fc-arr button { width: 21px; height: 20px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--accent); font: 600 12px/1 var(--sans); cursor: pointer; }
+#uc .fc-arr button:hover { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+#uc .fc-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--warn) 12%, var(--surface)); }
+#uc .fc-ask > span { flex: 1 1 260px; }
+#uc .fc-ask[hidden] { display: none; }
+#uc .fc-help { padding: 6px 12px; border-top: 1px solid var(--line-soft); font-size: .9em; }
+/* narrow screens (iPad and the like): the More row drops its icons, so labels like "Batch rename" fit */
+@media (max-width: 1280px) { #uc .uc-fk[data-more] .ic { display: none; } }
+/* a button whose action can't run on what's under the cursor or ticked: greyed out (the tooltip says why) */
+#uc .uc-fk:disabled, #uc .uc-toolbtn:disabled { opacity: .38; cursor: default; pointer-events: auto; }
+#uc .uc-fk:disabled:hover, #uc .uc-toolbtn:disabled:hover { background: var(--surface); border-color: var(--line); }
+/* Compress and Extract: option labels in plain dark text (only the ticked box or radio shows the accent) */
+#uc .uc-dlg.cz-dlg .chk, #uc .uc-dlg.ex-dlg .chk { color: var(--ink); }
+#uc .uc-dlg.cz-dlg .chk b.mono, #uc .uc-dlg.ex-dlg .chk b.mono { color: var(--ink); }
