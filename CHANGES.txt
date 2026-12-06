@@ -1,3 +1,8 @@
+###2026.12.06
+- Date column: files older than 6 months show the year in place of the time, the way Midnight Commander and ls do (8/11/2019). The full date is still in the tooltip
+- Dates follow unRAID's Settings > Date and Time: the date order (month first, day first, year first, month names) and 12 or 24 hours. The Date column is as wide as the chosen format needs
+- A space now separates the date from the time (12/03 13:22)
+
 ###2026.12.03
 - Compare files: tick two text files (in one pane or one in each), then Compare files in the More row or right-click. Side by side with the differences highlighted (the changed words darker), and both sides editable - copy a change across with the arrows, Undo, Save left / Save right, search in both files
 - Quick view (Ctrl+Q, or right-click the pane): the other pane previews whatever is under the cursor - pictures, video, text, folders. Ctrl+Q again, Esc or ✕ closes it

@@ -291,11 +291,33 @@
     return (i ? n.toFixed(1) : n) + ' ' + u[i];
   }
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  /* Dates follow unRAID's Settings > Date and Time (date order, 12/24 hours), kept short
+   * the Midnight Commander / ls way: the last 6 months show the time, older (or future)
+   * files show the year instead - 8/11 14:05, 8/11/2019. The full date is in the tooltip. */
+  const DFMT = (() => {
+    const f = window.UC_DATEFMT || {}, d = String(f.date || '%c');
+    const h12 = /%I|%l|%p/.test(String(f.time || ''));
+    const k = d.includes('%Y %B') ? 'ybd' : d.includes('%e %B') ? 'dbY' : d.includes('%B') ? 'bdY'
+      : d.includes('%m/%d') ? 'mdY' : d.includes('%d-%m') ? 'd-m' : d.includes('%d.%m') ? 'd.m' : d.includes('%Y-%m') ? 'ymd' : 'sys';
+    const w = ['ybd', 'dbY', 'bdY'].includes(k) ? 86 : k === 'sys' ? (h12 ? 80 : 72) : k === 'd.m' || h12 ? 82 : 78;   // room for the longest date this style makes
+    return { k, h12, w: w + 'px' };
+  })();
   function fmtDate(t) {
     if (!t) return '—';
-    /* m/dd-hh:mm, 24-hour — e.g. 8/11-14:05 (the full date is in the tooltip) */
     const d = new Date(t * 1000), z = n => String(n).padStart(2, '0');
-    return `${d.getMonth() + 1}/${z(d.getDate())}-${z(d.getHours())}:${z(d.getMinutes())}`;
+    const M = d.getMonth() + 1, D = d.getDate(), Y = d.getFullYear(), b = MON[d.getMonth()];
+    const age = Date.now() / 1000 - t, recent = age < 182 * 86400 && age > -86400;
+    const hm = DFMT.h12 ? `${d.getHours() % 12 || 12}:${z(d.getMinutes())}${d.getHours() < 12 ? 'a' : 'p'}` : `${z(d.getHours())}:${z(d.getMinutes())}`;
+    switch (DFMT.k) {
+      case 'ybd': return recent ? `${b} ${D} ${hm}` : `${Y} ${b} ${D}`;
+      case 'dbY': return recent ? `${D} ${b} ${hm}` : `${D} ${b} ${Y}`;
+      case 'bdY': return recent ? `${b} ${D} ${hm}` : `${b} ${D} ${Y}`;
+      case 'mdY': return recent ? `${z(M)}/${z(D)} ${hm}` : `${z(M)}/${z(D)}/${Y}`;
+      case 'd-m': return recent ? `${z(D)}-${z(M)} ${hm}` : `${z(D)}-${z(M)}-${Y}`;
+      case 'd.m': return recent ? `${z(D)}.${z(M)}. ${hm}` : `${z(D)}.${z(M)}.${Y}`;
+      case 'ymd': return recent ? `${z(M)}-${z(D)} ${hm}` : `${Y}-${z(M)}-${z(D)}`;
+      default: return recent ? `${M}/${z(D)} ${hm}` : `${M}/${z(D)}/${Y}`;
+    }
   }
   const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
   const join = (dir, n) => (dir === '/' ? '' : dir.replace(/\/+$/, '')) + '/' + n;
@@ -362,7 +384,7 @@
 
   /* ---------- columns each pane shows ---------- */
   const COL_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11M2.5 8h11M2.5 12.5h11"/><circle cx="5" cy="3.5" r="1.4" fill="currentColor"/><circle cx="10.5" cy="8" r="1.4" fill="currentColor"/><circle cx="7" cy="12.5" r="1.4" fill="currentColor"/></svg>';
-  const COLS = [['size', 'Size', '46px'], ['disk', 'Disk', '62px'], ['date', 'Date', '72px'], ['mode', 'Mode', '34px']];
+  const COLS = [['size', 'Size', '46px'], ['disk', 'Disk', '62px'], ['date', 'Date', DFMT.w], ['mode', 'Mode', '34px']];
   /* Disk is off unless switched on, and only shows where it means something:
    * /mnt/user (and search results, which can be anywhere). */
   const colWanted = (c, k) => k === 'disk' ? c.disk === true : c[k] !== false;

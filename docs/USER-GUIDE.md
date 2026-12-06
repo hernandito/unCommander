@@ -129,6 +129,7 @@ Just start typing while uC has the focus (or tap the **Jump** box on a tablet).
 ## Columns, disks and permissions
 
 - The **sliders icon** at the top left of each pane's column titles shows or hides **Size, Disk, Date** and **Mode**. Each pane remembers its own choice.
+- **Date** shows the time for files from the last 6 months, and the year for older ones (`12/03 13:22`, `8/11/2019`), like Midnight Commander. The order and the 12 or 24 hours follow unRAID's **Settings > Date and Time**. Hover over a date for the full date and time.
 - **Disk** (in `/mnt/user` and search results) shows which disk(s) or pool each item really lives on: `d1`, `d2 d5`, `cache`, or `d1 +2`. **Tap it** to see what each disk holds and open one disk's copy in the other pane.
 - **Mode** shows permissions; an owner other than `nobody:users` is shown in **amber** so access problems stand out.
 - **Sort** by name, size, date or extension with the Sort menu; the arrow flips the order.

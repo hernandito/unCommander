@@ -17,7 +17,8 @@ $ucSet = uc_settings();
 <link rel="stylesheet" href="/plugins/uncommander/css/uncommander.css?v=<?=filemtime('/usr/local/emhttp/plugins/uncommander/css/uncommander.css')?>">
 <style id="uc-palette"><?=str_ireplace('</style', '', uc_palette_css($ucSet['palette'] ?? []))?></style>
 <style id="uc-custom"><?=str_ireplace('</style', '<\/style', $ucSet['css'])?></style>
-<script>window.UC_SETTINGS = <?=json_encode($ucSet, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES)?>;</script>
+<script>window.UC_SETTINGS = <?=json_encode($ucSet, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES)?>;
+window.UC_DATEFMT = <?=json_encode(['date' => (string)($display['date'] ?? '%c'), 'time' => (string)($display['time'] ?? '%R')], JSON_HEX_TAG | JSON_HEX_AMP)?>;   /* unRAID's Settings > Date and Time formats */</script>
 <div id="uc" data-unraid-theme="<?=$ucTheme?>" class="uc uc-<?=(($ucSet['palette']['always'] ?? '') === 'dark') ? 'dark' : $ucTheme?><?=$ucSolo ? ' uc-solo' : ''?>" data-csrf="<?=htmlspecialchars($ucCsrf)?>" data-version="<?=htmlspecialchars($ucVer)?>" tabindex="-1">
   <div class="uc-appbar">
     <div class="uc-logo">un<span>Commander</span></div>
