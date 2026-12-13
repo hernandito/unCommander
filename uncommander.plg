@@ -1,13 +1,16 @@
 <?xml version='1.0' standalone='yes'?>
 <!DOCTYPE PLUGIN [
 <!ENTITY name    "uncommander">
-<!ENTITY version "2026.12.06">
+<!ENTITY version "2026.12.13">
 <!ENTITY plugdir "/usr/local/emhttp/plugins/uncommander">
 <!ENTITY cfgdir  "/boot/config/plugins/uncommander">
 ]>
 <PLUGIN name="&name;" author="hernandito" version="&version;" pluginURL="https://raw.githubusercontent.com/hernandito/unCommander/main/uncommander.plg" min="6.12.0" icon="uncommander.png" launch="UnCommander" support="https://forums.unraid.net/topic/200949-plugin-uncommander-%E2%AD%90-a-powerful-two-pane-file-manager/">
 
 <CHANGES>
+###2026.12.13
+- Batch rename, Number: a Step box between Start at and Digits - how much the number goes up per file (Step 2 with Start at 1 gives 01, 03, 05 …). Saved rules remember it
+
 ###2026.12.06
 - Date column: files older than 6 months show the year in place of the time, the way Midnight Commander and ls do (8/11/2019). The full date is still in the tooltip
 - Dates follow unRAID's Settings &gt; Date and Time: the date order (month first, day first, year first, month names) and 12 or 24 hours. The Date column is as wide as the chosen format needs
@@ -13014,6 +13017,8 @@ window.UC_COVER_FONT = [
     const w = ['ybd', 'dbY', 'bdY'].includes(k) ? 86 : k === 'sys' ? (h12 ? 80 : 72) : k === 'd.m' || h12 ? 82 : 78;   // room for the longest date this style makes
     return { k, h12, w: w + 'px' };
   })();
+  /* Batch rename: how much [n] goes up per file - a whole number from 1 up; anything else counts as 1 */
+  const brStep = st => { const v = Math.trunc(+st.step); return v >= 1 ? Math.min(v, 1e6) : 1; };
   function fmtDate(t) {
     if (!t) return '—';
     const d = new Date(t * 1000), z = n => String(n).padStart(2, '0');
@@ -19469,7 +19474,7 @@ window.UC_COVER_FONT = [
     const others = new Set((flat ? p.all.map(i => key(i.loc, i.n)) : (bdir === p.path ? p.all : (p.tree && p.tree.get(bdir)) || []).map(i => i.n)).filter(n => !renaming.has(n)));   // names staying put in each folder
     const nFolders = new Set(items.map(i => i.sub)).size;
     const st = { mode: 'replace', find: '', repl: '', mcase: false, first: false, regex: false, keepExt: true,
-                 addText: '', addWhere: 'before', pattern: '[name] [n]', start: 1, digits: 2, order: 'name', caseTo: 'lower', perFolder: nFolders > 1 };
+                 addText: '', addWhere: 'before', pattern: '[name] [n]', start: 1, step: 1, digits: 2, order: 'name', caseTo: 'lower', perFolder: nFolders > 1 };
     const folder = base(bdir);
     const pad = (n, d) => String(n).padStart(d, '0');
     const fmtD = m => { const d = new Date(m * 1000); return `${d.getFullYear()}-${pad(d.getMonth() + 1, 2)}-${pad(d.getDate(), 2)}`; };
@@ -19487,7 +19492,7 @@ window.UC_COVER_FONT = [
       }
       const order = [...items].sort((a, b) => st.order === 'date' ? (a.m - b.m) || collator.compare(a.n, b.n) : collator.compare(a.n, b.n));
       const num = new Map(), next = new Map();     // Flat view: "Start again in each folder" counts each folder on its own
-      order.forEach(it => { if (!it.on) return; const g = st.perFolder && nFolders > 1 ? it.sub : ''; const k = next.has(g) ? next.get(g) : +st.start || 0; num.set(it, k); next.set(g, k + 1); });
+      order.forEach(it => { if (!it.on) return; const g = st.perFolder && nFolders > 1 ? it.sub : ''; const k = next.has(g) ? next.get(g) : +st.start || 0; num.set(it, k); next.set(g, k + brStep(st)); });
       for (const it of items) {
         const [stem, ext] = split(it);
         let nw = stem, hiOld = esc(stem), hiNew = null;
@@ -19575,7 +19580,7 @@ window.UC_COVER_FONT = [
       ];
       const cell = s => `<span class="mono">${esc(s)}</span>`;
       return `<p>Type a <b>pattern</b> into the <b>New name</b> box. Words you type are used exactly as typed. The <b>building blocks</b> in [square brackets] are swapped for something different for each file - tap a block to drop it in where the cursor is.</p>
-        <table class="br-hl"><tr><td class="mono">[n]</td><td>a number that goes up by one for each file. <b>Start at</b> is the first number; <b>Digits</b> adds zeros in front so they sort neatly (2 digits: 01, 02 … 10).</td></tr>
+        <table class="br-hl"><tr><td class="mono">[n]</td><td>a number that goes up for each file. <b>Start at</b> is the first number; <b>Step</b> is how much it goes up each time (1 gives 1, 2, 3; 2 gives 1, 3, 5); <b>Digits</b> adds zeros in front so they sort neatly (2 digits: 01, 02 … 10).</td></tr>
           <tr><td class="mono">[name]</td><td>the file's name as it is now (without the extension)</td></tr>
           <tr><td class="mono">[date]</td><td>the date of the file, like 2024-07-15</td></tr>
           <tr><td class="mono">[folder]</td><td>${flat && nFolders > 1 ? 'the name of the folder each file is in' : `the name of this folder: "${esc(folder)}"`}</td></tr></table>
@@ -19603,6 +19608,7 @@ window.UC_COVER_FONT = [
         : st.mode === 'number' ? `<div class="br-grid">${txt('pattern', 'New name', '[name] [n]')}
             <div class="field"><label>Building blocks - tap to add</label><div class="br-chips">${[['[n]', 'number'], ['[name]', 'old name'], ['[date]', 'file date'], ['[folder]', 'folder name']].map(([c, l]) => `<button data-chip="${c}">${c} ${l}</button>`).join('')}</div></div></div>
           <div class="radios"><label class="chk">Start at <input type="text" data-k="start" value="${esc(String(st.start))}" inputmode="numeric" class="br-small"></label>
+            <label class="chk" title="How much the number goes up from one file to the next: 2 gives 1, 3, 5 …">Step <input type="text" data-k="step" value="${esc(String(st.step ?? 1))}" inputmode="numeric" class="br-small"></label>
             <label class="chk">Digits <input type="text" data-k="digits" value="${esc(String(st.digits))}" inputmode="numeric" class="br-small"></label>
             <label class="chk">Order <select data-k="order"><option value="name" ${st.order === 'name' ? 'selected' : ''}>Name</option><option value="date" ${st.order === 'date' ? 'selected' : ''}>Date (oldest first)</option></select></label>${nFolders > 1 ? chk('perFolder', 'Start again in each folder') : ''}${keep}</div>`
         : `<div class="radios">${[['lower', 'lower case'], ['upper', 'UPPER CASE'], ['title', 'Title Case'], ['sentence', 'Sentence case']].map(([v, l]) => `<label class="chk"><input type="radio" name="brc" value="${v}" ${st.caseTo === v ? 'checked' : ''}> ${l}</label>`).join('')}</div>
@@ -19654,7 +19660,7 @@ window.UC_COVER_FONT = [
     });
 
     /* ---- saved rules (kept on the server, so every browser has them) and recently used values (kept in this browser) ---- */
-    const RKEYS = ['mode', 'find', 'repl', 'mcase', 'first', 'regex', 'keepExt', 'addText', 'addWhere', 'pattern', 'start', 'digits', 'order', 'caseTo'];
+    const RKEYS = ['mode', 'find', 'repl', 'mcase', 'first', 'regex', 'keepExt', 'addText', 'addWhere', 'pattern', 'start', 'step', 'digits', 'order', 'caseTo'];
     const CASES = { lower: 'lower case', upper: 'UPPER CASE', title: 'Title Case', sentence: 'Sentence case' };
     const ruleSub = r => r.mode === 'replace' ? `Replace "${r.find}" → "${r.repl}"${r.regex ? ' · regex' : ''}`
       : r.mode === 'add' ? `Add "${r.addText}" ${r.addWhere === 'after' ? 'after' : 'before'} the name`
@@ -19808,7 +19814,7 @@ window.UC_COVER_FONT = [
         <li>After, <span class="mono"> (copy)</span>: <span class="mono">Beach.jpg</span> → <span class="mono">Beach (copy).jpg</span></li></ul>
       <p class="muted">Include any spaces or dashes you want between the old name and the new text.</p>`,
     number: `<p>Builds every new name from a <b>pattern</b> you type in "New name". Plain text is copied as it is; the <b>building blocks</b> in square brackets are filled in for each file. Tap a block to add it where the cursor is.</p>
-      <table class="br-hl"><tr><td class="mono">[n]</td><td>a number that counts up: the first file gets "Start at", the next one more, and so on. "Digits" pads it with zeros: 2 digits gives 01, 02 … 10; 3 digits gives 001, 002 …</td></tr>
+      <table class="br-hl"><tr><td class="mono">[n]</td><td>a number that counts up: the first file gets "Start at", and each next file "Step" more (Step 1: 1, 2, 3 …; Step 2: 1, 3, 5 …). "Digits" pads it with zeros: 2 digits gives 01, 02 … 10; 3 digits gives 001, 002 …</td></tr>
         <tr><td class="mono">[name]</td><td>the file's current name (without its extension)</td></tr>
         <tr><td class="mono">[date]</td><td>the file's date, written like 2024-07-15</td></tr>
         <tr><td class="mono">[folder]</td><td>the name of the folder the files are in</td></tr></table>

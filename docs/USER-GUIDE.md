@@ -226,7 +226,7 @@ Make files - or whole folders - appear in a second place without copying them.
 - **Batch rename** (second F-key row, or the right-click menu) renames all the ticked items at once, four ways:
   - **Replace text** - plain, or as a regular expression;
   - **Add text** - at the start or end;
-  - **Number** - with a pattern using `[n]`, `[name]`, `[date]` and `[folder]`, a start number, digits, and order by name or date;
+  - **Number** - with a pattern using `[n]`, `[name]`, `[date]` and `[folder]`, a start number, a step (2 counts 1, 3, 5 …), digits, and order by name or date;
   - **Change case**.
 - **Saved rules:** set a rule up, then **Save these settings as…** at the top gives it a name. Pick it from the **Saved** list next time and everything is filled in: the kind, the boxes and the ticks. Saving under a name you already have replaces that rule; the ✕ in the list deletes one. Saved rules are kept on the server, so every browser has them.
 - **Used recently:** the ▾ in Find, Replace with, Text to add and New name lists what you last renamed with there (kept in this browser). **Clear this list** empties it.

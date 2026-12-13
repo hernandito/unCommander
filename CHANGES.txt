@@ -1,3 +1,6 @@
+###2026.12.13
+- Batch rename, Number: a Step box between Start at and Digits - how much the number goes up per file (Step 2 with Start at 1 gives 01, 03, 05 …). Saved rules remember it
+
 ###2026.12.06
 - Date column: files older than 6 months show the year in place of the time, the way Midnight Commander and ls do (8/11/2019). The full date is still in the tooltip
 - Dates follow unRAID's Settings > Date and Time: the date order (month first, day first, year first, month names) and 12 or 24 hours. The Date column is as wide as the chosen format needs

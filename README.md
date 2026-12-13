@@ -61,6 +61,10 @@ Already using unCommander? This release is packed. Since the first version you'l
 
 ---
 
+## 🆕 New in 2026.12.13
+
+- **Batch rename - Step:** numbers can count up by more than one (Start at 1, Step 2 → S01E01, S01E03, S01E05 …), like Total Commander's counter.
+
 ## 🆕 New in 2026.12.06
 
 - **The year in the Date column:** files older than 6 months show the year in place of the time, like Midnight Commander (`8/11/2019`). Dates follow unRAID's own **Settings > Date and Time** format, 12 or 24 hours included.
