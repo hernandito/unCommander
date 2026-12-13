@@ -1,3 +1,6 @@
+###2026.12.13a
+- Batch rename: the labels, boxes and options in each row line up on one centre line
+
 ###2026.12.13
 - Batch rename, Number: a Step box between Start at and Digits - how much the number goes up per file (Step 2 with Start at 1 gives 01, 03, 05 …). Saved rules remember it
 

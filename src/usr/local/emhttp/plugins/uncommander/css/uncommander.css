@@ -3258,6 +3258,9 @@ html.uc-noselect input, html.uc-noselect textarea, html.uc-noselect #uc .uc-dlg 
 #uc .br-rules .radios { gap: 8px; }
 #uc .br-rules .radios .chk:has(> input[type=checkbox]), #uc .br-rules .radios .chk:has(> input[type=radio]) { gap: 7px; padding: 5px 12px 5px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); line-height: 1.2; transition: background .12s, border-color .12s; }
 #uc .br-rules .radios .chk:has(> input):hover { border-color: var(--accent); }
+/* Batch rename: labels, boxes and the pill options in a row share one centre line */
+#uc .br-rules .radios { align-items: center; }
+#uc .br-rules .radios .chk { align-items: center; }
 #uc .br-rules .radios .chk:has(> input:checked) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
 #uc .br-rules .radios .chk > input[type=checkbox], #uc .br-rules .radios .chk > input[type=radio] { margin: 0 !important; flex: none; accent-color: var(--accent); }
 /* the regex cheat sheet */
